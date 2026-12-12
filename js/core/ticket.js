@@ -5,9 +5,9 @@
 // negocio, lo que consumió con su importe, el total y cómo pagó. Es distinto
 // de la comanda (comanda.js), que va a la cocina sin precios.
 //
-// Sale de la orden ya cobrada en la base. Lo recibido y el cambio no se
-// guardan (deuda 008): solo aparecen si quien llama los pasa, es decir, en el
-// ticket que se imprime justo después del cobro.
+// Sale de la orden ya cobrada en la base. Desde el plan 016 lo recibido y el
+// cambio de cada pago en efectivo se guardan y salen también al reimprimir;
+// en pagos anteriores solo aparecen si quien llama los pasa (`cobro`).
 //
 // Depende de `ui`, `datos`, `modeloOrden` y `comandas` (formato y envío).
 // Define el global `tickets`.
@@ -97,12 +97,20 @@ const tickets = (() => {
     L.push(f.raya());
     L.push(f.dosColumnas("TOTAL", dinero(modelo.total)));
 
-    // Varios pagos = cobros parciales de la misma cuenta.
+    // Varios pagos = cobros parciales o un pago dividido. Desde el plan 016,
+    // cada pago en efectivo trae lo recibido y el cambio guardados.
     modelo.pagos.forEach(p => {
       L.push(f.dosColumnas(METODO[p.metodo_pago] || p.metodo_pago, dinero(p.monto)));
+      if (p.efectivo_recibido != null) {
+        L.push(f.dosColumnas("  Recibido", dinero(p.efectivo_recibido)));
+        L.push(f.dosColumnas("  Cambio", dinero(p.cambio)));
+      }
     });
 
-    if (cobro && cobro.recibido > 0) {
+    // Pagos anteriores al plan 016: lo recibido solo se conoce si quien
+    // imprime lo acaba de cobrar.
+    const guardados = modelo.pagos.some(p => p.efectivo_recibido != null);
+    if (!guardados && cobro && cobro.recibido > 0) {
       L.push(f.dosColumnas("Recibido", dinero(cobro.recibido)));
       L.push(f.dosColumnas("Cambio", dinero(cobro.cambio)));
     }

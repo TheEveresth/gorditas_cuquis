@@ -74,6 +74,9 @@ function pintarCuentas() {
           <button type="button" class="btn btn-primario btn-sm" data-orden="${orden.id}">
             ${ui.icono("dinero", "icono-sm")}Cobrar
           </button>
+          ${cancelaciones.sePuede(orden)
+            ? `<button type="button" class="btn btn-fantasma btn-sm btn-icono" data-cancelar="${orden.id}" aria-label="Cancelar la cuenta ${numero}" title="Cancelar pedido">${ui.icono("cerrar", "icono-sm")}</button>`
+            : ""}
         </td>
       </tr>`;
   }).join("");
@@ -90,6 +93,15 @@ function pintarCuentas() {
 }
 
 document.getElementById("cuentas").addEventListener("click", e => {
+  const cancelar = e.target.closest("button[data-cancelar]");
+  if (cancelar) {
+    ui.ocupado(cancelar, async () => {
+      const orden = cuentas.find(o => o.id === cancelar.dataset.cancelar);
+      if (orden && await cancelaciones.cancelar(orden)) await cargarCuentas();
+    });
+    return;
+  }
+
   const btn = e.target.closest("button[data-orden]");
   if (btn) ui.ocupado(btn, () => abrirCuenta(btn.dataset.orden));
 });

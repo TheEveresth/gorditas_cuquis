@@ -90,15 +90,27 @@ function pintarAbiertas(abiertas, totalMesas) {
     ${abiertas.length > 8 ? `<p class="panel-pie texto-sm texto-tenue">Y ${abiertas.length - 8} más en Pedidos.</p>` : ""}`;
 }
 
+// Sin caja abierta no se puede cobrar (plan 016): se avisa arriba de todo.
+function pintarCaja(caja) {
+  const aviso = $("avisoCaja");
+  aviso.classList.toggle("oculto", caja !== null);
+  if (caja !== null) return;
+
+  aviso.innerHTML = `${ui.icono("alerta", "icono-sm")}<span>La caja está cerrada: para cobrar, primero <a href="caja.html">ábrela con el fondo inicial</a>.</span>`;
+}
+
 async function cargarDashboard() {
   const hoy = new Date();
   const inicio = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate()).toISOString();
 
-  const [pagos, abiertas, mesas] = await Promise.all([
+  const [pagos, abiertas, mesas, caja] = await Promise.all([
     datos.pagosDesde(inicio),
     datos.ordenesAbiertasResumen(),
-    datos.mesasActivas()
+    datos.mesasActivas(),
+    datos.cajaAbierta()
   ]);
+
+  pintarCaja(caja);
 
   if (pagos) {
     pintarCobros(pagos);

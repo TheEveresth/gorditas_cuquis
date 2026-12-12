@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Caja | Gorditas Cuquis</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="stylesheet" href="css/01-base.css?v=2026-12-12m">
+  <link rel="stylesheet" href="css/02-componentes.css?v=2026-12-12m">
+  <link rel="stylesheet" href="css/03-pantallas.css?v=2026-12-12m">
+</head>
+<body data-pantalla="caja">
+
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar" aria-label="Navegación principal"></aside>
+  <div class="drawer-fondo" id="drawerFondo"></div>
+
+  <div class="app-main">
+    <header class="topbar" id="topbar">
+      <div class="topbar-titulo">
+        <h1>Caja</h1>
+        <p id="resumenCaja">Apertura, entradas y retiros, y corte del día</p>
+      </div>
+    </header>
+
+    <main class="page">
+      <div class="page-ancho caja">
+        <div id="cargandoCaja" class="estado-cargando" role="status">Cargando…</div>
+
+        <!-- Sin caja abierta: se anota el fondo inicial -->
+        <section class="panel caja-apertura oculto" id="cajaCerrada" aria-labelledby="tituloApertura">
+          <header class="panel-cabecera">
+            <h2 class="seccion-titulo" id="tituloApertura">La caja está cerrada</h2>
+          </header>
+          <form class="panel-cuerpo caja-apertura-form" id="formApertura" novalidate>
+            <p class="texto-tenue">Para cobrar, primero abre la caja con el dinero que hay al empezar.</p>
+            <div class="campo">
+              <label class="campo-etiqueta" for="fondoInicial">Fondo inicial <span class="requerido">*</span></label>
+              <input type="number" id="fondoInicial" class="entrada" placeholder="0.00" min="0" step="0.50" inputmode="decimal">
+            </div>
+            <p class="campo-error oculto" id="aperturaError" role="alert"></p>
+            <div>
+              <button type="submit" class="btn btn-primario" id="btnAbrir">
+                <span data-icono="dinero"></span><span>Abrir caja</span>
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Caja abierta: lo que lleva el día -->
+        <section class="caja-abierta oculto" id="cajaAbierta" aria-labelledby="tituloCajaAbierta">
+          <header class="caja-encabezado">
+            <div>
+              <h2 class="seccion-titulo" id="tituloCajaAbierta">Caja abierta</h2>
+              <p class="texto-sm texto-tenue" id="cajaDesde"></p>
+            </div>
+            <div class="caja-botones">
+              <button type="button" class="btn btn-contorno" data-movimiento="entrada">
+                <span data-icono="mas"></span><span>Entrada</span>
+              </button>
+              <button type="button" class="btn btn-contorno" data-movimiento="retiro">
+                <span data-icono="menos"></span><span>Retiro</span>
+              </button>
+              <button type="button" class="btn btn-primario" id="btnCorte">
+                <span data-icono="orden"></span><span>Hacer corte</span>
+              </button>
+            </div>
+          </header>
+
+          <div class="metricas" aria-label="Lo que lleva la caja">
+            <article class="metrica">
+              <div class="metrica-cabecera"><span>Fondo inicial</span><span class="metrica-icono" data-icono="dinero"></span></div>
+              <strong class="metrica-valor importe" id="mFondo">—</strong>
+              <span class="metrica-nota">Con lo que se abrió</span>
+            </article>
+            <article class="metrica">
+              <div class="metrica-cabecera"><span>Cobrado en efectivo</span><span class="metrica-icono" data-icono="dinero"></span></div>
+              <strong class="metrica-valor importe" id="mEfectivo">—</strong>
+              <span class="metrica-nota" id="mEfectivoNota"></span>
+            </article>
+            <article class="metrica">
+              <div class="metrica-cabecera"><span>Cobrado con tarjeta</span><span class="metrica-icono" data-icono="tarjeta"></span></div>
+              <strong class="metrica-valor importe" id="mTarjeta">—</strong>
+              <span class="metrica-nota">No está en la caja</span>
+            </article>
+            <article class="metrica">
+              <div class="metrica-cabecera"><span>Entradas y retiros</span><span class="metrica-icono" data-icono="transferencia"></span></div>
+              <strong class="metrica-valor importe" id="mMovimientos">—</strong>
+              <span class="metrica-nota" id="mMovimientosNota"></span>
+            </article>
+          </div>
+
+          <section class="panel" aria-labelledby="tituloMovimientos">
+            <header class="panel-cabecera">
+              <h3 class="seccion-titulo" id="tituloMovimientos">Entradas y retiros</h3>
+            </header>
+            <div id="listaMovimientos"></div>
+          </section>
+        </section>
+
+        <!-- Cortes anteriores -->
+        <section class="panel oculto" id="seccionCortes" aria-labelledby="tituloCortes">
+          <header class="panel-cabecera">
+            <h2 class="seccion-titulo" id="tituloCortes">Cortes anteriores</h2>
+            <span class="texto-sm texto-tenue">Los últimos 20</span>
+          </header>
+          <div id="listaCortes"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- Entrada o retiro de efectivo -->
+<div id="modalMovimiento" class="modal-fondo oculto">
+  <form class="dialogo" role="dialog" aria-modal="true" aria-labelledby="movTitulo" novalidate>
+    <header class="dialogo-cabecera">
+      <div>
+        <h2 id="movTitulo">Retiro de efectivo</h2>
+        <p id="movAyuda"></p>
+      </div>
+      <button type="button" class="btn btn-fantasma btn-icono" data-cerrar aria-label="Cerrar"><span data-icono="cerrar"></span></button>
+    </header>
+    <div class="dialogo-cuerpo">
+      <div class="campo">
+        <label class="campo-etiqueta" for="movMonto">Monto <span class="requerido">*</span></label>
+        <input type="number" id="movMonto" class="entrada" placeholder="0.00" min="0" step="0.50" inputmode="decimal">
+      </div>
+      <div class="campo">
+        <label class="campo-etiqueta" for="movMotivo">Motivo <span class="requerido">*</span></label>
+        <input type="text" id="movMotivo" class="entrada" maxlength="120" autocomplete="off">
+      </div>
+      <p class="campo-error oculto" id="movError" role="alert"></p>
+    </div>
+    <footer class="dialogo-pie">
+      <button type="button" class="btn btn-secundario" data-cerrar>Cancelar</button>
+      <button type="submit" class="btn btn-primario" id="btnGuardarMov">Registrar</button>
+    </footer>
+  </form>
+</div>
+
+<!-- Corte: se cuenta el efectivo sin ver cuánto debería haber -->
+<div id="modalCorte" class="modal-fondo oculto">
+  <form class="dialogo" role="dialog" aria-modal="true" aria-labelledby="corteTitulo" novalidate>
+    <header class="dialogo-cabecera">
+      <div>
+        <h2 id="corteTitulo">Hacer corte de caja</h2>
+        <p>Cuenta todos los billetes y monedas de la caja, con el fondo inicial. Lo cobrado con tarjeta no se cuenta.</p>
+      </div>
+      <button type="button" class="btn btn-fantasma btn-icono" data-cerrar aria-label="Cerrar"><span data-icono="cerrar"></span></button>
+    </header>
+    <div class="dialogo-cuerpo">
+      <div class="aviso-linea aviso-aviso oculto" id="corteAbiertas" role="status"></div>
+      <div class="campo">
+        <label class="campo-etiqueta" for="corteContado">Efectivo en caja (con el fondo) <span class="requerido">*</span></label>
+        <input type="number" id="corteContado" class="entrada" placeholder="0.00" min="0" step="0.50" inputmode="decimal">
+      </div>
+      <div class="campo">
+        <label class="campo-etiqueta" for="corteNotas">Notas</label>
+        <textarea id="corteNotas" class="entrada" rows="2" maxlength="300"></textarea>
+      </div>
+      <p class="campo-error oculto" id="corteError" role="alert"></p>
+    </div>
+    <footer class="dialogo-pie">
+      <button type="button" class="btn btn-secundario" data-cerrar>Cancelar</button>
+      <button type="submit" class="btn btn-primario" id="btnCerrarCaja">Cerrar caja</button>
+    </footer>
+  </form>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
+<script src="js/core/conexion.js?v=2026-12-12m"></script>
+<script src="js/core/ui.js?v=2026-12-12m"></script>
+<script src="js/core/datos.js?v=2026-12-12m"></script>
+<script src="js/core/orden.js?v=2026-12-12m"></script>
+<script src="js/core/comanda.js?v=2026-12-12m"></script>
+<script src="js/core/sesion.js?v=2026-12-12m"></script>
+<script src="js/core/shell.js?v=2026-12-12m"></script>
+<script src="js/pantallas/caja.js?v=2026-12-12m"></script>
+
+</body>
+</html>

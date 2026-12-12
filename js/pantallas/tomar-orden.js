@@ -180,9 +180,17 @@ function hayAgregados() {
   return paquetes.some(p => p.items.some(i => !i.existente || i.cantidad > i.cantidadOriginal));
 }
 
+// El cliente se cambió de mesa (solo órdenes para comer aquí).
+function mesaCambiada() {
+  if (!edicion || edicion.orden.tipo !== "local") return false;
+  const nueva = $("mesaSelect").value;
+  return Boolean(nueva) && nueva !== (edicion.mesa?.id || "");
+}
+
 function hayCambios() {
   if (!edicion) return paquetes.some(p => p.items.length > 0);
   return hayAgregados()
+    || mesaCambiada()
     || edicion.eliminados.length > 0
     || edicion.paquetesEliminados.length > 0
     || paquetes.some(p => p.items.some(i => i.existente && i.cantidad !== i.cantidadOriginal));
@@ -813,12 +821,11 @@ async function iniciarEdicion(ordenId) {
   $("notas").value = orden.notas || "";
   actualizarIndicadorExtra();
 
-  // El tipo y la mesa no se cambian al editar.
+  // El tipo no se cambia al editar; la mesa sí, si el cliente se cambió de lugar.
   await cargarMesas();
   if (mesa) $("mesaSelect").value = mesa.id;
   cambiarTipoPedido(orden.tipo === "local" ? "local" : "para_llevar");
   $("tipoPedido").querySelectorAll("button").forEach(b => { b.disabled = true; });
-  $("mesaSelect").disabled = true;
 
   $("btnVaciar").classList.add("oculto");
   $("btnGuardar").querySelector("span:last-child").innerText = "Guardar cambios";
@@ -867,6 +874,28 @@ async function guardarCambios() {
   }
 
   const { orden } = edicion;
+
+  if (orden.tipo === "local" && !$("mesaSelect").value) {
+    marcarInvalido("mesaSelect", "Selecciona una mesa");
+    return;
+  }
+
+  // Cambio de mesa: si la nueva ya tiene otra cuenta abierta, esta orden queda
+  // como una cuenta más de esa mesa (no se juntan). Se avisa antes de guardar.
+  const nuevaMesa = mesaCambiada() ? await datos.mesaPorId($("mesaSelect").value) : null;
+  if (mesaCambiada() && !nuevaMesa) return;
+
+  if (nuevaMesa) {
+    const otras = (await datos.cuentasAbiertasDeMesa(nuevaMesa.id) || []).filter(c => c.id !== orden.id);
+    if (otras.length > 0) {
+      const ok = await ui.confirmar(`La Mesa ${nuevaMesa.numero} ya tiene ${otras.length === 1 ? "una cuenta abierta" : `${otras.length} cuentas abiertas`}. Esta orden quedará como otra cuenta de esa mesa; no se juntan.`, {
+        titulo: `¿Pasar la orden a la Mesa ${nuevaMesa.numero}?`,
+        aceptar: "Cambiar de mesa"
+      });
+      if (!ok) return;
+    }
+  }
+
   const agregados = hayAgregados();
   let completo = true;
 
@@ -902,10 +931,19 @@ async function guardarCambios() {
     subtotal: total,
     total
   };
+  if (nuevaMesa) campos.mesa_id = nuevaMesa.id;
   if (agregados && edicion.servida) {
     campos.estado_preparacion = orden.tipo === "local" ? "pendiente" : "en_produccion";
   }
-  completo = await datos.actualizarOrden(orden.id, campos) && completo;
+  const ordenActualizada = await datos.actualizarOrden(orden.id, campos);
+  completo = ordenActualizada && completo;
+
+  // La comanda de lo agregado y el regreso a Cuentas ya van con la mesa nueva.
+  if (ordenActualizada && nuevaMesa) edicion.mesa = nuevaMesa;
+
+  // Si se quitó lo único que faltaba por cobrar, lo que queda ya está pagado.
+  const restantes = paquetes.flatMap(p => p.items);
+  const yaPagada = restantes.length > 0 && restantes.every(i => i.pagado);
 
   // Ya no hay nada sin guardar: que el navegador no pregunte al salir.
   paquetes = [];
@@ -922,8 +960,14 @@ async function guardarCambios() {
 
   if (agregados) {
     await imprimirAgregado(orden);
+  } else if (yaPagada && (await datos.cerrarOrdenPagada(orden.id))?.cerrada) {
+    // Ya no hay nada que cobrar: la cuenta se cierra y no tiene caso volver al cobro.
+    await ui.alerta("Todo lo que queda ya estaba pagado, así que la cuenta se cerró. El ticket se puede imprimir desde Historial.", {
+      titulo: "Cuenta cerrada", tono: "exito", aceptar: "Continuar"
+    });
+    if (edicion.volver === "pos.html") edicion.volver = edicion.mesa ? "cuentas.html" : "pedidos.html";
   } else {
-    ui.toast("Cambios guardados", "exito");
+    ui.toast(nuevaMesa ? `Cambios guardados · ahora en la Mesa ${nuevaMesa.numero}` : "Cambios guardados", "exito");
   }
 
   salirDeEdicion();

@@ -10,7 +10,8 @@
 let orden = null;
 let paquetes = [];
 let paqueteActivoId = null;
-let metodoPago = "efectivo";
+let metodoPago = "efectivo";   // "efectivo" | "tarjeta" | "dividido"
+let cajaCerrada = false;       // plan 016: sin caja abierta no se cobra
 let reiniciarSeleccion = false;
 
 const mesa = JSON.parse(localStorage.getItem("mesa") || "null");
@@ -115,6 +116,7 @@ async function cargarPaquetes() {
 
   if (paquetes.length === 0) {
     await crearPaquete();
+    await actualizarTotalOrden();
     return;
   }
 
@@ -136,7 +138,12 @@ function ordenarModificadores(lista) {
 }
 
 async function crearPaquete() {
-  const numero = paquetes.length + 1;
+  // Después de descartar uno, "cuántos hay + 1" repetiría un nombre: se toma
+  // el número más alto que ya existe.
+  const numero = paquetes.reduce((max, p) => {
+    const n = Number(/^Paquete (\d+)$/.exec(p.nombre)?.[1] || 0);
+    return Math.max(max, n);
+  }, paquetes.length) + 1;
 
   const data = await datos.crearPaquete(ordenActual.id, `Paquete ${numero}`);
 
@@ -285,6 +292,12 @@ function ordenServida() {
   return ["servido", "listo"].includes(orden?.estado_preparacion);
 }
 
+// Un paquete se descarta solo si nada está pagado y la orden no se ha servido
+// (misma regla que quitar un producto).
+function puedeDescartarPaquete(paquete) {
+  return !ordenServida() && paquete.items.every(item => !item.pagado);
+}
+
 function renglonHtml(paquete, item) {
   const ids = `data-paquete="${paquete.id}" data-item="${item.item_id}"`;
   const servida = ordenServida();
@@ -338,6 +351,7 @@ function pintarCarrito() {
               ${activo ? `<span class="insignia insignia-marca">Activo</span>` : ""}</span>
             <span class="importe">${ui.dinero(totalPaquete)}</span>
           </button>
+          ${puedeDescartarPaquete(paquete) ? `<button type="button" class="btn btn-fantasma btn-sm btn-icono" data-accion="descartar" data-paquete="${paquete.id}" aria-label="Descartar ${ui.esc(paquete.nombre)}" title="Descartar paquete">${ui.icono("borrar", "icono-sm")}</button>` : ""}
         </div>
         ${paquete.items.length === 0
           ? `<div class="paquete-vacio">Sin productos.</div>`
@@ -374,6 +388,7 @@ $("carrito").addEventListener("click", async e => {
     if (accion === "mas") await sumarProducto(paquete, item);
     if (accion === "menos") await restarProducto(paquete, item);
     if (accion === "eliminar") await eliminarProducto(paquete, item);
+    if (accion === "descartar") await descartarPaquete(paquete);
   } finally {
     accionEnCurso = false;
   }
@@ -441,6 +456,70 @@ async function eliminarProducto(paqueteId, itemId) {
   if (!eliminado) return;
 
   await cargarPaquetes();
+  await cerrarSiYaPagada();
+}
+
+// Descartar un paquete creado por accidente o cancelado por el cliente. Si era
+// el último, cargarPaquetes crea uno vacío para que la cuenta siga.
+async function descartarPaquete(paqueteId) {
+  const paquete = paquetes.find(p => p.id === paqueteId);
+
+  if (!paquete || !puedeDescartarPaquete(paquete)) return;
+
+  const piezas = paquete.items.reduce((s, i) => s + i.cantidad, 0);
+
+  if (piezas > 0) {
+    const total = paquete.items.reduce((s, i) => s + i.total, 0);
+    const ok = await ui.confirmar(`${paquete.nombre} tiene ${piezas} producto${piezas === 1 ? "" : "s"} (${ui.dinero(total)}). Se quitará de la cuenta.`, {
+      titulo: `¿Descartar ${paquete.nombre}?`,
+      aceptar: "Descartar",
+      peligro: true
+    });
+    if (!ok) return;
+  }
+
+  const descartado = await datos.descartarPaquete(paquete.id);
+
+  // Aunque falle se recarga: puede haberse borrado una parte de los renglones.
+  await cargarPaquetes();
+
+  if (!descartado) return;
+
+  ui.toast(`${paquete.nombre} se descartó`, "exito");
+  await cerrarSiYaPagada();
+}
+
+// Si todo lo que queda en la cuenta ya está pagado (se descartó o se quitó lo
+// que faltaba después de un cobro parcial), no hay nada más que cobrar: la base
+// la cierra y sale el ticket, como al terminar de cobrar.
+function cuentaYaPagada() {
+  const todos = paquetes.flatMap(p => p.items);
+  return todos.length > 0 && todos.every(item => item.pagado);
+}
+
+async function cerrarSiYaPagada() {
+  if (!cuentaYaPagada()) return false;
+
+  const resultado = await datos.cerrarOrdenPagada(ordenActual.id);
+
+  if (!resultado?.cerrada) return false;
+
+  localStorage.removeItem("ordenActual");
+
+  const mensaje = "Todo lo que queda en la cuenta ya estaba pagado.";
+  const ticket = await tickets.vistaPrevia(ordenActual.id, {
+    titulo: "Cuenta cerrada",
+    mensaje,
+    cerrar: "Continuar sin ticket",
+    atendio: empleado.nombre
+  });
+
+  if (ticket === "error") {
+    await ui.alerta(mensaje, { titulo: "Cuenta cerrada", tono: "exito", aceptar: "Continuar" });
+  }
+
+  window.location.href = mesa ? "cuentas.html" : "pedidos.html";
+  return true;
 }
 
 // ==========================
@@ -495,7 +574,7 @@ function calcularTotales() {
   $("totalSeleccionado").innerText = ui.dinero(totalSeleccionado);
   $("alternarResumen").innerText = ui.dinero(porCobrar);
   $("textoCobrar").innerText = totalSeleccionado > 0 ? `Cobrar ${ui.dinero(totalSeleccionado)}` : "Cobrar seleccionado";
-  $("btnCobrar").disabled = totalSeleccionado <= 0;
+  $("btnCobrar").disabled = totalSeleccionado <= 0 || cajaCerrada;
 
   calcularCambio();
 
@@ -508,16 +587,36 @@ async function actualizarTotalOrden() {
   await datos.actualizarTotalesOrden(ordenActual.id, totalCuenta, totalCuenta);
 }
 
-// Lo recibido y el cambio solo se muestran; no se guardan (deuda 008).
+const centavos = n => Math.round(Number(n || 0) * 100) / 100;
+
+function totalSeleccionadoActual() {
+  return centavos(itemsSeleccionados().reduce((s, item) => s + Number(item.total || 0), 0));
+}
+
+// Cuánto va en efectivo: todo, nada o lo que se anotó al dividir.
+function parteEfectivo(total) {
+  if (metodoPago === "efectivo") return total;
+  if (metodoPago === "tarjeta") return 0;
+  return centavos($("montoEfectivo").value);
+}
+
+// Lo recibido y el cambio aplican solo a la parte en efectivo. Se guardan con
+// el pago (plan 016); lo que se ve aquí es solo para el cajero.
 function calcularCambio() {
-  const totalSeleccionado = itemsSeleccionados().reduce((s, item) => s + Number(item.total || 0), 0);
+  const total = totalSeleccionadoActual();
+  const efectivo = parteEfectivo(total);
   const recibido = Number($("recibido").value) || 0;
-  const cambio = recibido - totalSeleccionado;
+  const cambio = recibido - efectivo;
 
   $("cambio").innerText = ui.dinero(cambio >= 0 ? cambio : 0);
+  $("montoTarjeta").innerText = ui.dinero(Math.max(0, total - efectivo));
 }
 
 $("recibido").addEventListener("input", calcularCambio);
+$("montoEfectivo").addEventListener("input", () => {
+  $("montoEfectivo").removeAttribute("aria-invalid");
+  calcularCambio();
+});
 
 function cambiarMetodo(metodo) {
   metodoPago = metodo;
@@ -526,10 +625,19 @@ function cambiarMetodo(metodo) {
     b.setAttribute("aria-pressed", String(b.dataset.metodo === metodo));
   });
 
-  // Recibido y cambio solo aplican al efectivo.
-  const efectivo = metodo === "efectivo";
-  $("grupoRecibido").classList.toggle("oculto", !efectivo);
-  $("grupoCambio").classList.toggle("oculto", !efectivo);
+  // Recibido y cambio aplican a lo que se paga en efectivo.
+  const conEfectivo = metodo !== "tarjeta";
+  const dividido = metodo === "dividido";
+  $("grupoRecibido").classList.toggle("oculto", !conEfectivo);
+  $("grupoCambio").classList.toggle("oculto", !conEfectivo);
+  $("grupoEfectivo").classList.toggle("oculto", !dividido);
+  $("grupoTarjeta").classList.toggle("oculto", !dividido);
+
+  if (dividido) {
+    $("montoEfectivo").value = "";
+    $("montoEfectivo").focus();
+  }
+  calcularCambio();
 }
 
 $("metodoPago").addEventListener("click", e => {
@@ -549,11 +657,25 @@ async function guardarVenta() {
     return;
   }
 
-  const metodo = metodoPago;
-  const recibido = Number($("recibido").value) || 0;
-  const totalSeleccionado = seleccionados.reduce((sum, item) => sum + Number(item.total || 0), 0);
+  if (cajaCerrada) {
+    abrirCajaDesdeCobro();
+    return;
+  }
 
-  if (metodo === "efectivo" && recibido < totalSeleccionado) {
+  const metodo = metodoPago;
+  const total = totalSeleccionadoActual();
+  const efectivo = parteEfectivo(total);
+  const tarjeta = centavos(total - efectivo);
+  const recibido = Number($("recibido").value) || 0;
+
+  if (metodo === "dividido" && (efectivo <= 0 || efectivo >= total)) {
+    $("montoEfectivo").setAttribute("aria-invalid", "true");
+    $("montoEfectivo").focus();
+    ui.toast(`Anota cuánto va en efectivo: más de $0.00 y menos de ${ui.dinero(total)}`, "aviso");
+    return;
+  }
+
+  if (efectivo > 0 && recibido < efectivo) {
     $("recibido").setAttribute("aria-invalid", "true");
     $("recibido").focus();
     ui.toast("El dinero recibido es insuficiente", "aviso");
@@ -561,35 +683,46 @@ async function guardarVenta() {
   }
 
   $("recibido").removeAttribute("aria-invalid");
+  $("montoEfectivo").removeAttribute("aria-invalid");
 
-  // El cobro completo (registrar el pago, marcar los renglones y cerrar la
-  // cuenta si ya no queda nada) ocurre en una sola transacción en la base.
-  // El monto lo calcula la base a partir de los renglones, no este navegador.
-  const resultado = await datos.cobrarItems(
+  // Cómo se reparte el pago. El total lo calcula la base a partir de los
+  // renglones y rechaza el cobro si los pagos no suman exactamente eso.
+  const pagos = [];
+  if (efectivo > 0) pagos.push({ metodo: "efectivo", monto: efectivo, recibido });
+  if (tarjeta > 0) pagos.push({ metodo: "tarjeta", monto: tarjeta });
+
+  const resultado = await datos.cobrarItemsPagos(
     ordenActual.id,
     seleccionados.map(item => item.item_id),
-    metodo,
+    pagos,
     empleado.id
   );
 
-  reiniciarSeleccion = Boolean(resultado);
+  // Si la caja se cerró mientras tanto (otro equipo hizo el corte), se avisa.
+  if (!resultado || resultado.error !== undefined) {
+    if (/caja/i.test(resultado?.error || "")) await revisarCaja();
+    return;
+  }
+
+  reiniciarSeleccion = true;
   await cargarPaquetes();
 
-  if (!resultado) return;
-
-  const cambio = metodo === "efectivo" ? recibido - Number(resultado.total_cobrado ?? totalSeleccionado) : 0;
+  const cambio = efectivo > 0 ? Number(resultado.cambio ?? (recibido - efectivo)) : 0;
+  const cobrado = Number(resultado.total_cobrado ?? total);
+  const reparto = metodo === "dividido" ? ` (${ui.dinero(efectivo)} en efectivo y ${ui.dinero(tarjeta)} con tarjeta)` : "";
 
   if (resultado.cerrada) {
     localStorage.removeItem("ordenActual");
 
-    const mensaje = `Se cobraron ${ui.dinero(resultado.total_cobrado ?? totalSeleccionado)}${cambio > 0 ? `. Cambio: ${ui.dinero(cambio)}` : ""}.`;
+    const mensaje = `Se cobraron ${ui.dinero(cobrado)}${reparto}${cambio > 0 ? `. Cambio: ${ui.dinero(cambio)}` : ""}.`;
 
-    // El ticket sale de la base ya cobrada. Lo recibido solo se conoce ahora.
+    // El ticket sale de la base ya cobrada. Lo recibido se pasa porque es el
+    // del último pago en efectivo.
     const ticket = await tickets.vistaPrevia(ordenActual.id, {
       titulo: "Cuenta cobrada completamente",
       mensaje,
       cerrar: "Continuar sin ticket",
-      cobro: metodo === "efectivo" ? { recibido, cambio } : null,
+      cobro: efectivo > 0 ? { recibido, cambio } : null,
       atendio: empleado.nombre
     });
 
@@ -603,10 +736,62 @@ async function guardarVenta() {
   }
 
   $("recibido").value = "";
+  $("montoEfectivo").value = "";
   calcularCambio();
 
-  ui.toast(`Pago parcial registrado${cambio > 0 ? ` · cambio ${ui.dinero(cambio)}` : ""}. Quedan productos pendientes.`, "exito", 6000);
+  ui.toast(`Pago parcial registrado${reparto}${cambio > 0 ? ` · cambio ${ui.dinero(cambio)}` : ""}. Quedan productos pendientes.`, "exito", 6000);
 }
+
+// ==========================
+// CAJA (plan 016)
+// ==========================
+
+async function revisarCaja() {
+  const caja = await datos.cajaAbierta();
+  // `undefined` = no se pudo consultar: no se bloquea; la base decide al cobrar.
+  cajaCerrada = caja === null;
+  $("avisoCaja").classList.toggle("oculto", !cajaCerrada);
+  calcularTotales();
+}
+
+const fondoAbrirCaja = $("modalAbrirCaja");
+let cerrarAbrirCaja = null;
+
+fondoAbrirCaja.querySelectorAll("[data-cerrar]").forEach(b => b.addEventListener("click", () => cerrarAbrirCaja && cerrarAbrirCaja()));
+$("btnAbrirCaja").addEventListener("click", abrirCajaDesdeCobro);
+
+function abrirCajaDesdeCobro() {
+  $("acFondo").value = "";
+  $("acFondo").removeAttribute("aria-invalid");
+  $("acError").classList.add("oculto");
+  cerrarAbrirCaja = ui.abrirModal(fondoAbrirCaja, { foco: "#acFondo" });
+}
+
+fondoAbrirCaja.querySelector("form").addEventListener("submit", e => {
+  e.preventDefault();
+  ui.ocupado($("btnConfirmarAbrirCaja"), async () => {
+    const texto = $("acFondo").value.trim();
+    const fondo = Number(texto);
+
+    if (texto === "" || !Number.isFinite(fondo) || fondo < 0) {
+      $("acFondo").setAttribute("aria-invalid", "true");
+      $("acError").innerHTML = `${ui.icono("alerta", "icono-sm")}<span>Anota el fondo inicial; puede ser $0.00.</span>`;
+      $("acError").classList.remove("oculto");
+      $("acFondo").focus();
+      return;
+    }
+
+    const abierta = await datos.abrirCaja(empleado.id, centavos(fondo));
+    if (!abierta) {
+      await revisarCaja();
+      return;
+    }
+
+    cerrarAbrirCaja();
+    ui.toast(`Caja abierta con ${ui.dinero(fondo)} · corte #${abierta.folio}`, "exito");
+    await revisarCaja();
+  });
+});
 
 $("btnCobrar").addEventListener("click", e => ui.ocupado(e.currentTarget, guardarVenta));
 
@@ -664,7 +849,10 @@ $("btnVolver").addEventListener("click", volverACuentas);
 async function iniciarPOS() {
   cambiarMetodo("efectivo");
   await cargarOrden();
-  await Promise.all([catalogo.cargar(), cargarPaquetes()]);
+  await Promise.all([catalogo.cargar(), cargarPaquetes(), revisarCaja()]);
+  // Una cuenta que quedó pagada sin cerrarse (por ejemplo, se editó desde
+  // Pedidos y se quitó lo que faltaba) se cierra al abrirla.
+  await cerrarSiYaPagada();
 }
 
 iniciarPOS();

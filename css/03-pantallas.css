@@ -751,6 +751,29 @@
   font-variant-numeric: tabular-nums;
 }
 
+.pago-tarjeta strong {
+  flex: 1;
+  min-height: var(--control-alto);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 var(--esp-3);
+  border-radius: var(--radio);
+  background: var(--color-info-suave);
+  color: var(--color-info-texto);
+  font-size: var(--texto-lg);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Caja cerrada en el cobro: el aviso lleva su botón al final */
+.pos-caja {
+  align-items: center;
+}
+
+.pos-caja > span:nth-child(2) {
+  flex: 1;
+}
+
 .total-principal .btn {
   margin-left: var(--esp-1);
   vertical-align: middle;
@@ -957,6 +980,81 @@
 
 .comanda-dialogo {
   width: min(480px, 100%);
+}
+
+/* ============================================================
+   CANCELAR PEDIDO (js/core/cancelacion.js)
+   ============================================================ */
+
+.cancelar-motivos {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--esp-2);
+}
+
+.cancelar-motivos legend {
+  grid-column: 1 / -1;
+  margin-bottom: var(--esp-1);
+}
+
+.cancelar-motivo {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  min-height: var(--control-alto);
+  padding: 0 var(--esp-3);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  cursor: pointer;
+}
+
+.cancelar-motivo:has(input:checked) {
+  border-color: var(--color-peligro);
+  background: var(--color-peligro-suave);
+}
+
+.cancelar-autoriza {
+  display: grid;
+  gap: var(--esp-3);
+  padding-top: var(--esp-3);
+  border-top: 1px solid var(--color-borde);
+}
+
+/* ============================================================
+   CAJA (caja.html): apertura, movimientos y corte
+   ============================================================ */
+
+.caja,
+.caja-abierta {
+  display: grid;
+  gap: var(--esp-4);
+}
+
+.caja-apertura-form {
+  display: grid;
+  gap: var(--esp-3);
+  max-width: 360px;
+}
+
+.caja-encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-3);
+}
+
+.dashboard-caja {
+  margin-bottom: var(--esp-4);
+}
+
+.caja-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-2);
 }
 
 /* ============================================================

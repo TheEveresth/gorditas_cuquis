@@ -146,6 +146,9 @@ function tarjetaHtml(orden, numero) {
           <button type="button" class="btn btn-contorno btn-sm btn-icono" data-accion="comanda" data-orden="${orden.id}" aria-label="Comanda de la orden ${numero}" title="Ver o imprimir comanda">${ui.icono("imprimir", "icono-sm")}</button>
           <a class="btn btn-secundario btn-sm" href="tomar-orden.html?editar=${orden.id}&volver=pedidos">${ui.icono("editar", "icono-sm")}Editar</a>
           <button type="button" class="btn btn-secundario btn-sm" data-accion="abrir" data-orden="${orden.id}">${ui.icono("dinero", "icono-sm")}Cobrar</button>
+          ${cancelaciones.sePuede(orden)
+            ? `<button type="button" class="btn btn-fantasma btn-sm btn-icono" data-accion="cancelar" data-orden="${orden.id}" aria-label="Cancelar el pedido ${numero}" title="Cancelar pedido">${ui.icono("cerrar", "icono-sm")}</button>`
+            : ""}
           ${siguiente
             ? `<button type="button" class="btn btn-exito btn-sm" data-accion="estado" data-estado="${siguiente.valor}" data-orden="${orden.id}">${ui.icono(siguiente.icono, "icono-sm")}${ui.esc(siguiente.texto)}</button>`
             : ""}
@@ -170,6 +173,10 @@ document.querySelector(".tablero").addEventListener("click", e => {
 
   if (accion === "estado") ui.ocupado(btn, () => cambiarEstado(orden, btn.dataset.estado));
   if (accion === "abrir") ui.ocupado(btn, () => abrirOrden(orden));
+  if (accion === "cancelar") ui.ocupado(btn, async () => {
+    const datosOrden = ordenes.find(o => o.id === orden);
+    if (datosOrden && await cancelaciones.cancelar(datosOrden)) await cargarOrdenes();
+  });
   if (accion === "comanda") ui.ocupado(btn, async () => {
     await comandas.vistaPrevia(orden);
     pintarOrdenes();

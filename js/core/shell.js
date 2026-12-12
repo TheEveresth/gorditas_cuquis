@@ -23,7 +23,8 @@
       { id: "tomar-orden", texto: "Nueva orden", href: "tomar-orden.html", icono: "orden" },
       { id: "mesas", texto: "Mesas", href: "mesas.html", icono: "mesa" },
       { id: "pedidos", texto: "Pedidos", href: "pedidos.html", icono: "pedidos" },
-      { id: "historial", texto: "Historial", href: "historial.html", icono: "reloj" }
+      { id: "historial", texto: "Historial", href: "historial.html", icono: "reloj" },
+      { id: "caja", texto: "Caja", href: "caja.html", icono: "dinero" }
     ]}
   ];
 

@@ -178,6 +178,23 @@ $("resultados").addEventListener("click", e => {
 
 const METODO = { efectivo: "Efectivo", tarjeta: "Tarjeta", transferencia: "Transferencia", otro: "Otro" };
 
+// Por qué se canceló. Los nombres de quien lo pidió y quién autorizó solo se
+// conocen si es quien tiene la sesión (`empleados` no es legible).
+function cancelacionHtml(orden) {
+  const motivo = cancelaciones.TEXTO_MOTIVO[orden.motivo_cancelacion] || "Sin motivo registrado";
+  const quien = id => (id && id === empleado.id ? empleado.nombre : "");
+  const pidio = quien(orden.cancelada_por);
+  const autorizo = quien(orden.cancelacion_autorizo);
+
+  return `
+    <div class="aviso-linea aviso-peligro">
+      ${ui.icono("alerta", "icono-sm")}
+      <span><b>Cancelada:</b> ${ui.esc(motivo)}${orden.detalle_cancelacion ? ` · ${ui.esc(orden.detalle_cancelacion)}` : ""}
+        ${pidio ? `<br><span class="texto-sm">Pidió: ${ui.esc(pidio)}</span>` : ""}
+        ${autorizo ? `<br><span class="texto-sm">Autorizó: ${ui.esc(autorizo)}</span>` : ""}</span>
+    </div>`;
+}
+
 async function verDetalle(ordenId) {
   const orden = filas.find(o => o.id === ordenId);
   if (!orden) return;
@@ -195,9 +212,10 @@ async function verDetalle(ordenId) {
     <div class="historial-detalle">
       <p class="texto-sm texto-tenue">
         ${ui.esc(modeloOrden.origen(orden))} · ${fechaHora(orden.created_at)}
-        ${orden.closed_at ? ` · cobrada ${fechaHora(orden.closed_at)}` : ""}
+        ${orden.closed_at ? ` · ${orden.estado === "cancelada" ? "cancelada" : "cobrada"} ${fechaHora(orden.closed_at)}` : ""}
         · <span class="insignia ${est.tono ? `insignia-${est.tono}` : ""}">${ui.esc(est.texto)}</span>
       </p>
+      ${orden.estado === "cancelada" ? cancelacionHtml(orden) : ""}
       ${renglones.length === 0
         ? `<p class="texto-tenue">Sin productos.</p>`
         : `<ul class="pedido-items">${renglones.map(({ item, r }) => {
@@ -220,10 +238,12 @@ async function verDetalle(ordenId) {
     </div>`;
 
   const acciones = [
-    { texto: "Cerrar", valor: null, clase: "btn-secundario" },
     { texto: "Comanda", valor: "comanda", clase: "btn-contorno", icono: "imprimir" }
   ];
   if (orden.estado === "cerrada") acciones.push({ texto: "Ticket", valor: "ticket", clase: "btn-primario", icono: "imprimir" });
+  if (orden.estado === "abierta" && pagos.length === 0 && cancelaciones.sePuede(orden)) {
+    acciones.push({ texto: "Cancelar pedido", valor: "cancelar", clase: "btn-secundario", icono: "cerrar" });
+  }
   if (orden.estado === "abierta") {
     acciones.push({ texto: "Editar", valor: "editar", clase: "btn-contorno", icono: "editar" });
     acciones.push({ texto: "Cobrar", valor: "abrir", clase: "btn-primario", icono: "dinero" });
@@ -234,12 +254,14 @@ async function verDetalle(ordenId) {
     html,
     tono: "info",
     nombreIcono: "orden",
-    acciones
+    acciones,
+    cerrable: true
   });
 
   if (accion === "comanda") await comandas.vistaPrevia(ordenId);
   if (accion === "ticket") await tickets.vistaPrevia(ordenId, { titulo: `Ticket · orden #${ui.folio(orden)}` });
   if (accion === "abrir") await abrirCuenta(ordenId);
+  if (accion === "cancelar" && await cancelaciones.cancelar(orden)) await buscar();
   if (accion === "editar") window.location.href = `tomar-orden.html?editar=${ordenId}&volver=historial`;
 }
 

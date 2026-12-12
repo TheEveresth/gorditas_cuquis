@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Cobro | Gorditas Cuquis</title>
   <link rel="icon" type="image/png" href="favicon.png">
-  <link rel="stylesheet" href="css/01-base.css?v=2026-12-12d">
-  <link rel="stylesheet" href="css/02-componentes.css?v=2026-12-12d">
-  <link rel="stylesheet" href="css/03-pantallas.css?v=2026-12-12d">
+  <link rel="stylesheet" href="css/01-base.css?v=2026-12-12m">
+  <link rel="stylesheet" href="css/02-componentes.css?v=2026-12-12m">
+  <link rel="stylesheet" href="css/03-pantallas.css?v=2026-12-12m">
 </head>
 <body data-pantalla="pos" data-nav="compacta">
 
@@ -85,6 +85,15 @@
             <div class="segmentado" role="group" aria-label="Método de pago" id="metodoPago">
               <button type="button" data-metodo="efectivo" aria-pressed="true"><span data-icono="dinero"></span>Efectivo</button>
               <button type="button" data-metodo="tarjeta" aria-pressed="false"><span data-icono="tarjeta"></span>Tarjeta</button>
+              <button type="button" data-metodo="dividido" aria-pressed="false"><span data-icono="transferencia"></span>Dividir</button>
+            </div>
+            <div class="pago-linea oculto" id="grupoEfectivo">
+              <label class="campo-etiqueta" for="montoEfectivo">En efectivo</label>
+              <input type="number" id="montoEfectivo" class="entrada" placeholder="0.00" min="0" step="0.50" inputmode="decimal">
+            </div>
+            <div class="pago-linea pago-tarjeta oculto" id="grupoTarjeta">
+              <span class="campo-etiqueta">Con tarjeta</span>
+              <strong id="montoTarjeta">$0.00</strong>
             </div>
             <div class="pago-linea" id="grupoRecibido">
               <label class="campo-etiqueta" for="recibido">Recibido</label>
@@ -94,6 +103,12 @@
               <span class="campo-etiqueta">Cambio</span>
               <strong id="cambio">$0.00</strong>
             </div>
+          </div>
+
+          <div class="aviso-linea aviso-aviso pos-caja oculto" id="avisoCaja" role="status">
+            <span data-icono="alerta"></span>
+            <span>La caja está cerrada: para cobrar, ábrela con el fondo inicial.</span>
+            <button type="button" class="btn btn-primario btn-sm" id="btnAbrirCaja">Abrir caja</button>
           </div>
 
           <div class="orden-acciones">
@@ -109,18 +124,42 @@
   </div>
 </div>
 
+<!-- Abrir la caja sin salir del cobro -->
+<div id="modalAbrirCaja" class="modal-fondo oculto">
+  <form class="dialogo" role="dialog" aria-modal="true" aria-labelledby="acTitulo" novalidate>
+    <header class="dialogo-cabecera">
+      <div>
+        <h2 id="acTitulo">Abrir caja</h2>
+        <p>Anota con cuánto dinero empieza la caja.</p>
+      </div>
+      <button type="button" class="btn btn-fantasma btn-icono" data-cerrar aria-label="Cerrar"><span data-icono="cerrar"></span></button>
+    </header>
+    <div class="dialogo-cuerpo">
+      <div class="campo">
+        <label class="campo-etiqueta" for="acFondo">Fondo inicial <span class="requerido">*</span></label>
+        <input type="number" id="acFondo" class="entrada" placeholder="0.00" min="0" step="0.50" inputmode="decimal">
+      </div>
+      <p class="campo-error oculto" id="acError" role="alert"></p>
+    </div>
+    <footer class="dialogo-pie">
+      <button type="button" class="btn btn-secundario" data-cerrar>Cancelar</button>
+      <button type="submit" class="btn btn-primario" id="btnConfirmarAbrirCaja">Abrir caja</button>
+    </footer>
+  </form>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
-<script src="js/core/conexion.js?v=2026-12-12d"></script>
-<script src="js/core/ui.js?v=2026-12-12d"></script>
-<script src="js/core/datos.js?v=2026-12-12d"></script>
-<script src="js/core/gordita.js?v=2026-12-12d"></script>
-<script src="js/core/catalogo.js?v=2026-12-12d"></script>
-<script src="js/core/orden.js?v=2026-12-12d"></script>
-<script src="js/core/comanda.js?v=2026-12-12d"></script>
-<script src="js/core/ticket.js?v=2026-12-12d"></script>
-<script src="js/core/sesion.js?v=2026-12-12d"></script>
-<script src="js/core/shell.js?v=2026-12-12d"></script>
-<script src="js/pantallas/pos.js?v=2026-12-12d"></script>
+<script src="js/core/conexion.js?v=2026-12-12m"></script>
+<script src="js/core/ui.js?v=2026-12-12m"></script>
+<script src="js/core/datos.js?v=2026-12-12m"></script>
+<script src="js/core/gordita.js?v=2026-12-12m"></script>
+<script src="js/core/catalogo.js?v=2026-12-12m"></script>
+<script src="js/core/orden.js?v=2026-12-12m"></script>
+<script src="js/core/comanda.js?v=2026-12-12m"></script>
+<script src="js/core/ticket.js?v=2026-12-12m"></script>
+<script src="js/core/sesion.js?v=2026-12-12m"></script>
+<script src="js/core/shell.js?v=2026-12-12m"></script>
+<script src="js/pantallas/pos.js?v=2026-12-12m"></script>
 
 </body>
 </html>

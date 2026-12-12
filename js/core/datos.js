@@ -198,7 +198,8 @@ const datos = {
         *,
         orden_items (
           cantidad,
-          precio_unitario
+          precio_unitario,
+          pagado
         )
       `)
       .eq("mesa_id", mesaId)
@@ -227,6 +228,7 @@ const datos = {
         orden_items (
           cantidad,
           precio_unitario,
+          pagado,
           nombre_personalizado,
           notas,
           productos (
@@ -275,7 +277,7 @@ const datos = {
   async pagosDeOrden(ordenId) {
     const { data, error } = await db
       .from("pagos_venta")
-      .select("metodo_pago, monto, fecha")
+      .select("metodo_pago, monto, fecha, efectivo_recibido, cambio")
       .eq("orden_id", ordenId)
       .order("fecha", { ascending: true });
 
@@ -301,8 +303,9 @@ const datos = {
       .select(`
         id, folio, tipo, estado, estado_preparacion, nombre_cliente, referencia,
         telefono_cliente, created_at, closed_at, mesa_id,
+        cancelada_at, cancelada_por, cancelacion_autorizo, motivo_cancelacion, detalle_cancelacion,
         mesas ( numero ),
-        orden_items ( cantidad, precio_unitario )
+        orden_items ( cantidad, precio_unitario, pagado )
       `, { count: "exact" })
       .order("folio", { ascending: false })
       .range(inicio, inicio + limite - 1);
@@ -504,6 +507,40 @@ const datos = {
     return true;
   },
 
+  // Descartar un paquete desde el cobro: borra sus renglones sin pagar y luego
+  // el paquete. Si otro cajero cobró algo mientras tanto, el paquete se queda:
+  // la llave de orden_items es "on delete set null" y dejaría renglones
+  // pagados sin paquete, fuera de la vista del cobro.
+  async descartarPaquete(paqueteId) {
+    const { error: errorItems } = await db
+      .from("orden_items")
+      .delete()
+      .eq("paquete_id", paqueteId)
+      .eq("pagado", false);
+
+    if (errorItems) {
+      avisarError("Error al quitar los productos del paquete", errorItems);
+      return false;
+    }
+
+    const { count, error: errorCuenta } = await db
+      .from("orden_items")
+      .select("id", { count: "exact", head: true })
+      .eq("paquete_id", paqueteId);
+
+    if (errorCuenta) {
+      avisarError("Error al revisar el paquete", errorCuenta);
+      return false;
+    }
+
+    if (count > 0) {
+      ui.toast("El paquete tiene productos cobrados: se quedó en la cuenta", "aviso");
+      return false;
+    }
+
+    return this.eliminarPaquete(paqueteId);
+  },
+
   // ----------------------------------------------------------
   // RENGLONES DE LA ORDEN
   // ----------------------------------------------------------
@@ -600,21 +637,164 @@ const datos = {
   // ----------------------------------------------------------
   // COBRO
   // ----------------------------------------------------------
+  // El cobro viejo (`cobrar_items`, un solo metodo y sin caja) se retiro en el
+  // plan 016: el script 06 le quita el permiso a anon.
 
-  // Todo el cobro ocurre en UNA transaccion dentro de la base: registra el
-  // pago, marca los renglones y cierra la cuenta si ya no queda nada. El monto
-  // lo calcula la base a partir de los renglones; el navegador no manda
-  // importes. Devuelve { total_cobrado, items_cobrados, pendientes, cerrada }.
-  async cobrarItems(ordenId, itemIds, metodo, empleadoId) {
-    const { data, error } = await db.rpc("cobrar_items", {
+  // Plan 016: cobro con uno o varios pagos; exige caja abierta y guarda lo
+  // recibido y el cambio del efectivo. `pagos`:
+  //   [{ metodo: "efectivo", monto, recibido }, { metodo: "tarjeta", monto }]
+  // Los montos deben sumar el total que calcula la base. Devuelve
+  // { total_cobrado, items_cobrados, pendientes, cerrada, cambio, corte_id }.
+  // `null` si fallo; `{ error }` con el mensaje de la base para que el cobro
+  // sepa si fue porque la caja se cerro.
+  async cobrarItemsPagos(ordenId, itemIds, pagos, empleadoId) {
+    const { data, error } = await db.rpc("cobrar_items_pagos", {
       p_orden_id: ordenId,
       p_item_ids: itemIds,
-      p_metodo: metodo,
+      p_pagos: pagos,
       p_empleado_id: empleadoId
     });
 
     if (error) {
       avisarError(`Error al cobrar: ${error.message}`, error);
+      return { error: error.message || "" };
+    }
+
+    return data;
+  },
+
+  // Cierra una cuenta cuyos renglones ya estan todos pagados (despues de
+  // descartar o quitar lo ultimo que faltaba). La base decide si se puede: no
+  // la cierra si queda algo sin pagar o si no tiene renglones. Devuelve
+  // { cerrada, renglones, pendientes } o null si fallo.
+  async cerrarOrdenPagada(ordenId) {
+    const { data, error } = await db.rpc("cerrar_orden_pagada", { p_orden_id: ordenId });
+
+    if (error) {
+      avisarError("Error al cerrar la cuenta pagada", error);
+      return null;
+    }
+
+    return data;
+  },
+
+  // ----------------------------------------------------------
+  // CANCELACION (plan 016)
+  // ----------------------------------------------------------
+
+  // La base verifica la contrasena del admin (bcrypt) y que no haya pagos.
+  // No avisa con toast: el dialogo muestra el motivo del rechazo. Devuelve
+  // { folio, autorizo } o { error: mensaje }.
+  async cancelarOrden(ordenId, empleadoId, motivo, detalle, adminNumero, adminPassword) {
+    const { data, error } = await db.rpc("cancelar_orden", {
+      p_orden_id: ordenId,
+      p_empleado_id: empleadoId,
+      p_motivo: motivo,
+      p_detalle: detalle || null,
+      p_admin_numero: adminNumero,
+      p_admin_password: adminPassword
+    });
+
+    if (error) {
+      console.error("Error al cancelar la orden", error);
+      return { error: error.message || "No se pudo cancelar el pedido" };
+    }
+
+    return data || {};
+  },
+
+  // ----------------------------------------------------------
+  // CAJA (plan 016)
+  // ----------------------------------------------------------
+  // Las tablas de caja solo se leen desde aqui; abrir, mover y cerrar pasan
+  // por RPC, que validan las reglas (una sola caja abierta, montos, motivo).
+  // Los errores de esas RPC traen el motivo en `error.message`.
+
+  // La caja abierta, `null` si no hay, o `undefined` si la base no respondio.
+  async cajaAbierta() {
+    const { data, error } = await db
+      .from("cortes_caja")
+      .select("*")
+      .eq("estado", "abierto")
+      .maybeSingle();
+
+    if (error) {
+      avisarError("Error al consultar la caja", error);
+      return undefined;
+    }
+
+    return data;
+  },
+
+  // Lo que se lleva cobrado y movido en un corte: pagos y movimientos.
+  async movimientosDeCaja(corteId) {
+    const [pagos, movimientos] = await Promise.all([
+      db.from("pagos_venta").select("metodo_pago, monto, fecha").eq("corte_id", corteId),
+      db.from("movimientos_caja").select("*").eq("corte_id", corteId).order("created_at", { ascending: true })
+    ]);
+
+    const error = pagos.error || movimientos.error;
+    if (error) {
+      avisarError("Error al cargar los movimientos de la caja", error);
+      return null;
+    }
+
+    return { pagos: pagos.data, movimientos: movimientos.data };
+  },
+
+  async cortesCerrados(limite = 20) {
+    const { data, error } = await db
+      .from("cortes_caja")
+      .select("*")
+      .eq("estado", "cerrado")
+      .order("folio", { ascending: false })
+      .limit(limite);
+
+    if (error) {
+      avisarError("Error al cargar los cortes anteriores", error);
+      return null;
+    }
+
+    return data;
+  },
+
+  async abrirCaja(empleadoId, fondo) {
+    const { data, error } = await db.rpc("abrir_caja", { p_empleado_id: empleadoId, p_fondo: fondo });
+
+    if (error) {
+      avisarError(`No se abrió la caja: ${error.message}`, error);
+      return null;
+    }
+
+    return data;
+  },
+
+  async registrarMovimientoCaja(empleadoId, tipo, monto, motivo) {
+    const { data, error } = await db.rpc("registrar_movimiento_caja", {
+      p_empleado_id: empleadoId,
+      p_tipo: tipo,
+      p_monto: monto,
+      p_motivo: motivo
+    });
+
+    if (error) {
+      avisarError(`No se registró el movimiento: ${error.message}`, error);
+      return null;
+    }
+
+    return data;
+  },
+
+  // El esperado y la diferencia los calcula la base; devuelve el corte completo.
+  async cerrarCaja(empleadoId, efectivoContado, notas) {
+    const { data, error } = await db.rpc("cerrar_caja", {
+      p_empleado_id: empleadoId,
+      p_efectivo_contado: efectivoContado,
+      p_notas: notas || null
+    });
+
+    if (error) {
+      avisarError(`No se hizo el corte: ${error.message}`, error);
       return null;
     }
 
