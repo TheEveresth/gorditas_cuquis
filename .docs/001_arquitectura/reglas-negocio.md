@@ -40,16 +40,28 @@ Vienen de las hojas `CATALOGO`, `GUISOS`, `MODIFICADORES` y `EXCEPCIONES` de
 `SistemaCuquis_Fase1.xlsm`. Hoy `productos` solo tiene un `precio_venta` plano, así que nada de
 esto se puede representar sin cambiar el esquema (ver `.docs/003_deuda/002_ReglasPrecioGordita.md`).
 
+Corregidas con el dueño el **2026-11-22** (plan [013](../002_specs/013_PrecioGordita/), paso 1).
+Dos renglones de esta tabla decían que las comisiones se acumulaban por guiso; eso era falso y
+venía de una mala lectura. Lo que existe es el **recargo por combinada**.
+
 | Regla | Detalle |
 |---|---|
 | Precio base de la gordita | $14 con tortilla de **maíz** |
-| Tortilla de harina | **+$1** sobre la base |
-| Comisión estándar del guiso | **+$2** |
-| Comisiones acumulables | si el guiso lleva varias (p. ej. queso y requesón), **se suman**; no se toma la mayor |
-| Excepciones | hay guisos que **no** cobran comisión; es una tabla, no una regla general |
+| Tortilla de harina | **+$1** sobre la base, y **solo** en la gordita |
+| Comisión del queso y del requesón | **+$2**, y únicamente cuando la gordita es de **puro** queso o de **puro** requesón |
+| Gordita combinada | dos o tres guisos: **+$2 una sola vez**, por combinar. No $2 por guiso, y es el mismo recargo con dos que con tres |
+| La comisión y el recargo no se juntan | una combinada de chicharrón y queso paga el recargo, **no** la comisión del queso |
+| El queso que viene en el nombre | "Papas con queso", "Rajas con queso" son **un** guiso y no cobran comisión: el queso ya va de ley |
+| Pedir el guiso solo | "rajas solas" se cobra como gordita normal; quitar el queso **no** baja el precio |
+| Máximo de guisos | **tres** |
+| Parejas sin comisión | seis parejas de la hoja `EXCEPCIONES`, pedidas **juntas y solas**, cuestan el precio base: Rajas + Frijoles Rojos = **$14**, sin recargo de combinada (confirmado el 2026-12-11). Con un tercer guiso, supuesto sin confirmar: combinada |
+| Pico de gallo | extra de la gordita, **+$2**, se suma siempre |
 | Descuento al personal | **−$2** sobre el precio resultante |
 
-El catálogo real son ≈45 productos y 16 guisos. En la base hay 3 productos y 4 categorías.
+Ejemplos, todos con tortilla de maíz: rajas con queso **$14**; rajas solas **$14**; de puro queso
+**$16**; chicharrón y queso **$16**; frijoles, huevo y chicharrón **$16**.
+
+El catálogo real ya está en la base desde el 2026-12-11: 41 productos de precio plano, la `Gordita`, 16 guisos y 6 parejas sin comisión. Las reglas de precio de la gordita todavía no las aplica ninguna pantalla (plan 013, paso 5).
 
 ## Cosas que el sistema todavía no sabe hacer
 

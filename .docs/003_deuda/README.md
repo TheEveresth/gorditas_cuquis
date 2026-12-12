@@ -9,7 +9,7 @@ Candidatos.
 
 | `NNN` | Deuda | Riesgo | Estado |
 |---|---|---|---|
-| [001](001_CatalogoNoCargado.md) | El catálogo real no está cargado | alto | abierta |
+| [001](001_CatalogoNoCargado.md) | El catálogo real no está cargado | alto | en curso |
 | [002](002_ReglasPrecioGordita.md) | Las reglas de precio no se pueden representar | alto | abierta |
 | [003](003_PedidosSoloParaLlevar.md) | Cocina no ve las órdenes de mesa | medio | **cerrada** 2026-11-21 |
 | [004](004_TablasSinPoliticas.md) | 16 tablas con RLS y sin políticas | bajo | abierta |
@@ -20,6 +20,7 @@ Candidatos.
 | [010](010_VentasDelDiaPorFechaDeAlta.md) | Las ventas del día se cuentan por fecha de alta | alto | **cerrada** 2026-11-21 |
 | [011](011_TomarOrdenPierdeLaMesa.md) | Tomar orden pierde la mesa de la que vienes | alto | **cerrada** 2026-11-21 |
 | [012](012_TotalCuentaIncluyeLoPagado.md) | "Total cuenta" incluye lo ya pagado | bajo | abierta |
+| [014](014_PrivilegiosDeMasAnon.md) | `anon` tiene `TRUNCATE`, `TRIGGER` y `REFERENCES` en todas las tablas | bajo | abierta |
 
 Estados: `abierta`, `en curso`, `aceptada` (se decidió vivir con ella), `cerrada`.
 

@@ -1,0 +1,42 @@
+# 014 — `anon` tiene `TRUNCATE`, `TRIGGER` y `REFERENCES` en todas las tablas
+
+**Riesgo:** bajo · **Estado:** abierta · Detectada el 2026-12-11 (comprobando los scripts del
+plan 013)
+
+Además de los permisos que dan los scripts, `anon` tiene en las tablas de `public` el
+privilegio `TRUNCATE` y otros que el POS no usa: `TRIGGER`, `REFERENCES` y, por ser Postgres 17,
+`MAINTAIN`. Visto en las cuatro tablas nuevas del plan 013 y en `productos`, `categorias`,
+`orden_items`, `pagos_venta` y `empleados`, incluida `empleados`, que no tiene `SELECT`.
+
+## De dónde salen
+
+De los privilegios por defecto del esquema `public` (`pg_default_acl`): toda tabla que crea el
+rol `postgres` le da a `anon` y a `authenticated` `Dxtm` (`TRUNCATE`, `REFERENCES`, `TRIGGER`,
+`MAINTAIN`). **Ningún script del proyecto los pidió**, y cada tabla nueva los vuelve a recibir.
+
+## Por qué el riesgo es bajo
+
+- **PostgREST no expone `TRUNCATE`** ni ninguno de los otros tres: con la llave `publishable`
+  no hay forma de pedirlos. Solo los usaría alguien conectado directo a Postgres como `anon`, y
+  esa conexión pide la contraseña de la base.
+- `TRUNCATE` **se salta RLS**. Por eso no es solo ruido: si algún día se abre un acceso directo a
+  la base, o una función `security definer` mal escrita ejecuta SQL dinámico, sería la forma de
+  vaciar `pagos_venta` sin que ninguna política lo detenga.
+
+## Cómo se cierra
+
+Un script en el plan [009](../002_specs/009_DeudasBd/), **lo ejecuta el usuario**, con dos
+partes:
+
+1. `revoke truncate, trigger, references, maintain on all tables in schema public from anon,
+   authenticated;`
+2. `alter default privileges for role postgres in schema public revoke truncate, trigger,
+   references, maintain on tables from anon, authenticated;`, para que las tablas nuevas ya no
+   nazcan con ellos.
+
+Antes de escribirlo hay que comprobar que ninguna RPC (`cobrar_items`, `login_empleado`) ni el
+disparador `ensure_rls` dependan de esos privilegios. Los `SELECT`, `INSERT`, `UPDATE` y
+`DELETE` que sí usa el POS no se tocan.
+
+Al tocar las tablas de `supabase_admin` (su `pg_default_acl` da todo a `anon`) se revisa aparte:
+son de Supabase y no se cambian sin leer su documentación.

@@ -4,25 +4,67 @@
 
 **Producto base + modificadores, cada modificador con su propio precio.**
 
-Tres tablas nuevas y una columna:
+Cuatro tablas nuevas y una columna:
 
 | Tabla | Para qué |
 |---|---|
-| `modificador_grupos` | `tortilla`, `guiso`. Cada grupo dice cuántos se pueden elegir (`minimo`, `maximo`) |
-| `modificadores` | `maíz` +$0, `harina` +$1, y un renglón por guiso con su `precio_delta` |
+| `modificador_grupos` | `tortilla` (1 a 1) y `guiso` (1 a 3). Lleva `precio_combinada`: lo que suma el grupo si se eligen dos o más |
+| `modificadores` | `maíz` +$0, `harina` +$1, `pico de gallo` +$2 (grupo `extra`), y un renglón por guiso con su `precio_delta` |
+| `modificador_excepciones` | las seis parejas de guisos que, juntas y solas, no cobran nada |
 | `orden_item_modificadores` | lo que ese renglón de la cuenta llevó, con el precio **copiado** |
-| `productos.grupos_modificadores` | `{tortilla,guiso}` en la gordita; nulo en un refresco |
+| `productos.grupos_modificadores` | `{tortilla,guiso,extra}` en la gordita; **nulo en todo lo demás** |
 
-Tres decisiones que vale la pena dejar escritas:
+### Cómo se arma el precio
 
-1. **Las excepciones no necesitan tabla.** La deuda 002 pedía "una tabla de excepciones", pero si
-   cada guiso trae su propio `precio_delta`, un guiso exceptuado es simplemente `0`. Una columna
-   en lugar de una regla con casos especiales.
-2. **Las comisiones se acumulan porque el renglón acepta varios modificadores**, y el precio es
-   la suma. No hay lógica de "la mayor" que programar ni evitar.
+```
+precio_unitario = productos.precio_venta
+                + tortilla.precio_delta
+                + (un solo guiso          ? ese_guiso.precio_delta
+                  : pareja en excepciones ? 0
+                  :                         grupo_guiso.precio_combinada)
+                + suma de los extras
+```
+
+"Pareja en excepciones" es exactamente dos guisos que forman una fila de
+`modificador_excepciones`, en cualquier orden. Con tres guisos no se consulta.
+
+Un `precio_combinada` mayor que cero significa, para la pantalla de captura: *cuando se eligen
+dos o más de este grupo, cobra esto una vez **en lugar** de los deltas de cada uno.* Con `0` los
+deltas se suman siempre, que es el caso de `tortilla`.
+
+Esa columna y la tabla de parejas representan las reglas del dueño (2026-11-22 y 2026-12-11).
+El único caso especial en el JavaScript es buscar la pareja cuando hay exactamente dos guisos:
+
+| Lo que pide el negocio | Cómo lo hace el modelo |
+|---|---|
+| La comisión del queso solo si es de puro queso | el guiso `Queso` tiene `precio_delta` 2, y el delta solo aplica cuando es el único elegido |
+| Combinada cobra +$2 una vez, no por guiso | `precio_combinada = 2` en el grupo, y reemplaza a los deltas |
+| El mismo +$2 con dos guisos que con tres | se suma una vez, no por elemento |
+| "Papa con Queso" no cobra comisión | es **un** guiso con `precio_delta` 0 |
+| Rajas + Frijoles Rojos cuesta $14 | la pareja está en `modificador_excepciones`: ni deltas ni `precio_combinada` |
+
+Cuatro decisiones que vale la pena dejar escritas:
+
+1. **Las excepciones sí llevan tabla** (cambió el 2026-12-11). El 2026-11-21 se decidió que un
+   guiso exceptuado era un `0`, pero la hoja `EXCEPCIONES` habla de **parejas**: Rajas sola
+   cuesta $14, pero Rajas + Frijoles Rojos sin la excepción sería combinada ($16), y el dueño
+   confirmó que es $14. Eso no cabe en una columna del guiso.
+2. **La combinada es del grupo, no del guiso.** Es lo que corrigió el dueño el 2026-11-22: el
+   recargo se cobra por *combinar*, así que vive en `modificador_grupos` y no en cada
+   modificador. El primer borrador de este plan lo tenía como comisiones que se suman, y con eso
+   una combinada de tres guisos habría costado $6 de más en vez de $2.
 3. **El precio se copia al cobrar, no se referencia.** `orden_item_modificadores` guarda `nombre`
    y `precio_delta` tal como estaban, igual que `orden_items.precio_unitario`. Si mañana el queso
    sube a $3, las cuentas de ayer no cambian.
+4. **El recargo de combinada se guarda como un renglón más**, con `nombre = 'Combinada'`,
+   `precio_delta = 2` y `modificador_id` nulo —para eso se dejó nulable esa columna. Así queda
+   esta invariante, que es la que hay que comprobar en el paso 5:
+
+   > `precio_unitario` = `productos.precio_venta` + la suma de los `precio_delta` de
+   > `orden_item_modificadores` de ese renglón.
+
+   Vale en los dos casos, con guiso solo y con combinada, y hace que el ticket pueda explicar el
+   precio sin recalcular nada.
 
 ### Lo que NO cambia, y es lo importante
 
@@ -43,7 +85,8 @@ El modificador es **detalle**, no es dinero aparte.
   tortillas son 32 filas solo de gorditas, y cada guiso nuevo obliga a generarlas otra vez.
 - **Calcularlo en el navegador** a partir de reglas en JavaScript: va contra la regla del
   proyecto de que el dinero lo calcula la base, y deja el precio en ocho archivos.
-- **Una tabla de excepciones aparte**, como decía la deuda 002: ver el punto 1.
+- **Excepciones como `0` en el guiso**, que fue lo primero que se eligió: no representa
+  parejas. Ver el punto 1.
 
 ## Archivos que toca
 
@@ -60,16 +103,17 @@ El modificador es **detalle**, no es dinero aparte.
 
 ## Base de datos
 
-Tablas nuevas: `modificador_grupos`, `modificadores`, `orden_item_modificadores`.
+Tablas nuevas: `modificador_grupos`, `modificadores`, `modificador_excepciones`,
+`orden_item_modificadores`.
 Columna nueva: `productos.grupos_modificadores text[]` (aditiva, nula, no rompe nada).
 
-Las tres nacen con RLS prendido, porque el disparador `ensure_rls` lo hace solo (ver plan 009).
+Las cuatro nacen con RLS prendido, porque el disparador `ensure_rls` lo hace solo (ver plan 009).
 Eso significa que **sin política y sin `GRANT` no se pueden ni leer**: los scripts `01` y `02`
 van juntos o la pantalla responde `42501`.
 
 Permisos que se piden, copiando lo que ya tienen las tablas equivalentes:
 
-- `modificador_grupos` y `modificadores`: **solo `select`** para `anon`, como `productos` y
+- `modificador_grupos`, `modificadores` y `modificador_excepciones`: **solo `select`** para `anon`, como `productos` y
   `categorias`. Dar de alta un guiso será la pantalla de administración, con su propio script.
 - `orden_item_modificadores`: `select`, `insert`, `update`, `delete`, como `orden_items`.
 
@@ -82,7 +126,7 @@ atómica. La que sí lo era, el cobro, ya existe.
 |---|---|
 | [002](../../003_deuda/002_ReglasPrecioGordita.md) — las reglas no se pueden representar | **se cierra** con este plan |
 | [001](../../003_deuda/001_CatalogoNoCargado.md) — el catálogo no está cargado | se cierra en el paso 4, si llega el export del Excel |
-| [004](../../003_deuda/004_TablasSinPoliticas.md) — tablas con RLS y sin políticas | no empeora: las tres tablas nuevas nacen con política y `GRANT` |
+| [004](../../003_deuda/004_TablasSinPoliticas.md) — tablas con RLS y sin políticas | no empeora: las cuatro tablas nuevas nacen con política y `GRANT` |
 | [012](../../003_deuda/012_TotalCuentaIncluyeLoPagado.md) — "Total cuenta" suma lo pagado | sin relación, pero se toca `pos.js`: conviene arreglarla en el mismo paso 6 |
 
 ## Riesgo

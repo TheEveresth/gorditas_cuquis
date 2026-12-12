@@ -6,7 +6,7 @@ empezar, así que no crece a resumen. El procedimiento está en la skill `plan-c
 | `NNN` | Plan | Estado | De qué se trata |
 |---|---|---|---|
 | [009](009_DeudasBd/) | Deudas de la base | abierto | `revoke` de `rls_auto_enable()`; script escrito, sin ejecutar |
-| [013](013_PrecioGordita/) | Precio de la gordita y catálogo real | abierto | modelo de modificadores; scripts escritos, falta el export del Excel |
+| [013](013_PrecioGordita/) | Precio de la gordita y catálogo real | en curso | reglas cerradas (excepciones por pareja, 2026-12-11); pasos 1–4 hechos (catálogo cargado el 2026-12-11); sigue el paso 5, la captura en `tomar-orden` |
 
 Estados: `abierto` (escrito, sin empezar), `en curso`, `cerrado`.
 

@@ -14,6 +14,7 @@ del negocio (ver `.docs/001_arquitectura/reglas-negocio.md`) son otra cosa:
 con dos comisiones lo calcula el cajero de memoria.
 
 **Cómo se cierra:** el plan [013](../002_specs/013_PrecioGordita/), escrito el 2026-11-21. El
-modelo elegido es producto base + modificadores con su propio precio, y **sin tabla de
-excepciones**: cada guiso trae su `precio_delta`, así que un guiso exceptuado es un `0`.
+modelo elegido es producto base + modificadores con su propio precio. Las excepciones son
+**parejas** de guisos y van en su propia tabla, `modificador_excepciones` (decidido el
+2026-12-11; antes se pensó resolverlas con un `0` en el guiso, y no alcanza).
 Es el plan que desbloquea la deuda [001](001_CatalogoNoCargado.md).
