@@ -88,7 +88,8 @@ sesión, así que no crece a resumen.
 
 1. `04_avance.md` dice qué quedó y qué no.
 2. Los scripts que el usuario ya corrió quedan marcados en "Estado BD".
-3. Lo que caduque (un pendiente, una decisión) se **propone** para `MEMORY.md`.
+3. Lo que caduque (un pendiente) se **propone** para `MEMORY.md`; una decisión, para
+   `.docs/001_arquitectura/decisiones.md`.
 4. Lo que quedó a medias y es un riesgo se anota como deuda en `.docs/003_deuda/`.
 5. El estado del índice pasa a `cerrado`.
 6. Los commits: el código y la documentación van por separado (skill `git-commit-cuquis`).

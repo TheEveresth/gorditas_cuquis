@@ -1,0 +1,75 @@
+# Decisiones
+
+Registro de decisiones del proyecto, la más nueva primero. Cada una dice qué se decidió y por
+qué. No tiene límite de largo: a diferencia de `MEMORY.md`, una decisión no caduca hasta que otra
+la reemplaza.
+
+**Cuándo leerlo:** antes de proponer algo que pueda contradecir una decisión (cambiar de
+framework, tocar el cobro, mover datos de conexión, cambiar cómo se guardan los pagos).
+
+**Cómo se mantiene:** una decisión nueva la **propone** el agente y la aprueba el usuario. Una
+decisión que cambia no se borra: se marca **reemplazada** con la fecha y se agrega la nueva.
+El detalle de un cambio vive en su plan (`.docs/002_specs/`); aquí solo la decisión y el porqué.
+
+---
+
+## 2026-12-12 — El cobro sigue pudiendo agregar productos
+Además de "Editar", el cobro conserva el catálogo. **Por qué:** al pagar, el cliente puede pedir
+algo rápido (un postre). Lo agregado en el cobro no sale en comanda de "agregado". Plan 015.
+
+## 2026-12-12 — Editar un pedido: solo agregar sobre lo cobrado o lo servido
+Lo cobrado no se suma, resta ni quita; en un pedido servido o listo lo que ya estaba no se
+resta. Lo agregado sale en su propia comanda y el pedido vuelve a "por preparar". **Por qué:** el
+cliente agrega productos sobre la marcha, pero lo ya cobrado o servido no se puede deshacer.
+Regla en `reglas-negocio.md`; plan 015.
+
+## 2026-12-12 — Los `id` siguen siendo uuid; el número de orden es `folio`
+`ordenes.folio` es un consecutivo aparte (identity). **Por qué:** cambiar la llave primaria
+obligaba a reescribir las llaves foráneas de `orden_items`, `orden_paquetes` y `pagos_venta`, la
+app y los registros de comandas impresas, con riesgo de romper relaciones en producción, para
+ganar solo un número legible, que `folio` ya da. Plan 015.
+
+## 2026-12-12 — Sin pagos por transferencia
+El cobro solo ofrece efectivo y tarjeta. El `check` de `pagos_venta` no se tocó y el pago
+histórico por transferencia se conserva. **Por qué:** el negocio dejó de aceptarlas.
+
+## 2026-12-12 — Se quita la pantalla "Para llevar"
+**Por qué:** "Nueva orden" hace lo mismo y además pide el nombre del cliente. Plan 015.
+
+## 2026-12-12 — Los datos de prueba se quedan mientras estemos en desarrollo
+Antes del despliegue se borran con un script quirúrgico (borrado físico, no lógico) que conserve
+el catálogo. **Por qué:** la base es la de producción y las pruebas de cobro necesitan datos
+reales.
+
+## 2026-11-21 — No se migra a Angular ni a Next.js por ahora
+Primero las deudas y el catálogo con las reglas de precio. Se reabre cuando el cuello de botella
+sea la interfaz: tiempo real en cocina, estado compartido entre pantallas, o DOM repetido que ya
+duela. Si se migra, un SPA estático con build (Vite) antes que Next.js —su valor es el servidor y
+aquí no hay— o Angular, que es ceremonia de equipo grande.
+**Por qué:** el bloqueo de hoy es modelar el precio de la gordita, que es base de datos y no
+interfaz; y `datos.js` ya aísla las consultas, así que migrar después sigue siendo barato.
+
+## 2026-11-14 — Los pagos anteriores a esa fecha quedan inflados
+Los 37 pagos anteriores al 2026-11-14 tienen el monto inflado (≈$606 de más). No se corrigen:
+son datos de prueba de abril-mayo. **Todo reporte de `pagos_venta` filtra por fecha.**
+
+## 2026-11-14 — El cobro completo ocurre en la RPC `cobrar_items`
+Una transacción, y el monto lo calcula la base. **Por qué:** el navegador mandaba lo recibido en
+efectivo como monto cobrado.
+
+## 2026-11-14 — Contraseñas verificadas con `bcrypt` dentro de la base
+RPC `login_empleado`; el navegador ya no lee la tabla `empleados`. **Por qué:** estaban en texto
+plano.
+
+## 2026-11-14 — Las pantallas no consultan la base
+Toda consulta en `js/core/datos.js` y los datos de conexión en `js/core/conexion.js`. **Por
+qué:** los nombres de tablas estaban repartidos en ocho archivos. No cambia la seguridad: la
+llave es pública y protegen RLS, `GRANT` y RPC.
+
+## 2026-11-14 — Skills canónicas en `.claude/skills/`
+No en `.agents/` con enlaces como COMPRE. **Por qué:** una herramienta, una persona, y Windows
+no hace enlaces sin permisos de administrador.
+
+## 2026-11-14 — `efectivo_recibido` y `cambio` no se guardan
+Solo se muestran (y desde el 2026-12-12 salen en el ticket del momento). **Por qué:** salieron de
+`monto` al arreglar el cobro y el corte de caja todavía no existe. Deuda 008.

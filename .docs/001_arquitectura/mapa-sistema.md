@@ -65,8 +65,11 @@ El archivo más grande es `js/pantallas/pos.js` (~800 líneas). Para ubicarse:
 
 ## Decisiones de arquitectura vigentes
 
+Cómo está armado el código hoy. El registro fechado de todas las decisiones, con su porqué, está
+en `decisiones.md`.
+
 - **Interfaz compartida en `js/core/`.** `ui.js` (iconos, diálogos, toasts, formato),
-  `shell.js` (navegación), `catalogo.js` (catálogo del POS), `orden.js` (cómo se lee una orden) y
+  `shell.js` (navegación), `catalogo.js` (catálogo del POS), `orden.js` (cómo se lee una orden),
   `comanda.js` (comanda impresa) y `ticket.js` (ticket de venta). Guía visual: `design-system.md`. Desde el 2026-12-12.
 
 - **Sin build ni npm.** Se abre el HTML y corre; se edita y se recarga. El costo es que no hay

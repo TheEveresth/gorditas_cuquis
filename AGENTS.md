@@ -66,16 +66,18 @@ Las contraseñas se verifican con `bcrypt` dentro de la base (RPC `login_emplead
 ## Cada sesión (obligatorio)
 
 1. Leer este archivo. `CLAUDE.md` solo lo importa; no lleva instrucciones propias.
-2. Leer `MEMORY.md` (estado vigente, decisiones y pendientes).
+2. Leer `MEMORY.md` (estado vigente y pendientes; es un índice).
 3. Leer `PREFERENCIAS.md` si existe (directivas personales, no versionado) y aplicarlo en
    silencio. Si no existe, no lo pidas ni lo menciones.
-4. Antes de tocar una pantalla o la base: `.docs/001_arquitectura/mapa-sistema.md`.
+4. Antes de tocar una pantalla o la base: `.docs/001_arquitectura/mapa-sistema.md`. Antes de
+   proponer algo que pueda contradecir una decisión (framework, cobro, datos de conexión, pagos):
+   `.docs/001_arquitectura/decisiones.md`.
 5. Antes de análisis o desarrollo nuevo: revisar `.docs/002_specs/README.md` (planes) y
    `.docs/003_deuda/README.md` (deuda conocida). Si lo que se pide ya está anotado ahí, decirlo
    en una línea antes de empezar.
 6. Cerrar cada respuesta con la línea de `.claude/skills/formato-respuesta/SKILL.md`.
-7. Lo que se descubra y caduque (un dato nuevo, una decisión, un pendiente) se **propone** para
-   `MEMORY.md`; el agente no lo agrega solo.
+7. Lo que se descubra y caduque (un dato nuevo, un pendiente) se **propone** para `MEMORY.md`;
+   una decisión, para `.docs/001_arquitectura/decisiones.md`. El agente no los agrega solo.
 
 ---
 
@@ -84,7 +86,7 @@ Las contraseñas se verifican con `bcrypt` dentro de la base (RPC `login_emplead
 ```
 AGENTS.md                    instrucciones para agentes (este archivo, fuente de verdad)
 CLAUDE.md                    solo "@AGENTS.md"
-MEMORY.md                    estado vigente, decisiones y pendientes (máx. 50 líneas)
+MEMORY.md                    estado vigente y pendientes (máx. 50 líneas; índice)
 PREFERENCIAS.md              directivas personales (gitignored; plantilla en .docs/)
 README.md                    qué es el proyecto y cómo se corre (para personas)
 
@@ -119,7 +121,7 @@ js/pantallas/<pagina>.js     un archivo por pantalla, mismo nombre que el .html
 .claude/skills/<nombre>/SKILL.md   skills del proyecto (cuerpo canónico)
 .claude/launch.json               servidor estático para la vista previa
 
-.docs/001_arquitectura/      mapa del sistema, esquema de la base, reglas de negocio
+.docs/001_arquitectura/      mapa del sistema, esquema de la base, reglas de negocio, decisiones
 .docs/002_specs/README.md    índice de planes de cambio
 .docs/002_specs/<NNN>_<Nombre>/   un plan (spec, pasos, sql/, avance)
 .docs/003_deuda/README.md    índice de deuda técnica

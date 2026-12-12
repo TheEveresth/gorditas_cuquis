@@ -151,7 +151,7 @@ llamadas desde el JavaScript.
   proveedores…). No están "rotas": son módulos sin estrenar. Al darles pantalla, política + grant.
 - `rls_auto_enable()` es `security definer` y `anon` puede ejecutarla. Lo marca el linter de
   Supabase y sigue pendiente.
-- Los pagos anteriores al 2026-11-14 traen el monto inflado (ver `MEMORY.md`). Cualquier reporte
+- Los pagos anteriores al 2026-11-14 traen el monto inflado (ver `decisiones.md`). Cualquier reporte
   de `pagos_venta` filtra por fecha.
 
 ---
