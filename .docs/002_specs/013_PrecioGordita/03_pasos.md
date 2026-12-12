@@ -82,7 +82,7 @@ con `precio_delta = 2` son `Queso` y `Requesón`. Los de nombre compuesto ("Papa
 
 ---
 
-## Paso 5 — Capturar la gordita con sus modificadores
+## Paso 5 — Capturar la gordita con sus modificadores · **hecho el 2026-12-11**
 
 Archivos: `tomar-orden.html`, `js/pantallas/tomar-orden.js`, `js/core/datos.js`,
 `css/03-pantallas.css`
@@ -132,6 +132,13 @@ el catálogo; el catálogo sigue alcanzable por `modificador_id`. Es lo que hace
 valga y que el ticket pueda explicar el precio sin recalcularlo.
 
 Un refresco, como no tiene `grupos_modificadores`, sigue agregándose con un solo toque.
+
+**Estado (2026-12-11):** el código está y se probó **sin guardar**: el cálculo de precio con el
+catálogo real en 13 casos (los cinco de arriba y ocho más), y el panel en el navegador hasta el
+carrito, revisando lo que se mandaría a la base. Después el usuario guardó desde la app la orden
+**PRUEBA 013** con las cinco capturas: 5 renglones ($14, $14, $16, $16, $16; total $76.00), 17
+filas en `orden_item_modificadores`, la invariante vale en los cinco y solo `Combinada` va sin
+`modificador_id`. La orden sigue abierta para usarla en los pasos 6 y 7.
 
 ---
 
