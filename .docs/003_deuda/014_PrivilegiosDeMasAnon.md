@@ -3,6 +3,10 @@
 **Riesgo:** bajo · **Estado:** abierta · Detectada el 2026-12-11 (comprobando los scripts del
 plan 013)
 
+**Avance 2026-12-12 (plan 016, script 06):** `anon` ya no tiene `INSERT` en `pagos_venta`; un
+pago solo entra por `cobrar_items_pagos`. Las tablas de caja nuevas solo tienen `SELECT`. Lo demás
+de esta deuda sigue igual.
+
 Además de los permisos que dan los scripts, `anon` tiene en las tablas de `public` el
 privilegio `TRUNCATE` y otros que el POS no usa: `TRIGGER`, `REFERENCES` y, por ser Postgres 17,
 `MAINTAIN`. Visto en las cuatro tablas nuevas del plan 013 y en `productos`, `categorias`,

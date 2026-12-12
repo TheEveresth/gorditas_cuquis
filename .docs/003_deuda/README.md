@@ -16,7 +16,7 @@ Candidatos.
 | [005](005_CdnSinVersion.md) | El CDN de Supabase no fija versión | medio | **cerrada** 2026-11-21 |
 | [006](006_PagosHistoricosInflados.md) | Los pagos viejos traen el monto inflado | bajo | aceptada |
 | [007](007_RlsAutoEnable.md) | `rls_auto_enable()` lo puede ejecutar `anon` | bajo | en curso |
-| [008](008_EfectivoRecibidoNoSeGuarda.md) | No se guarda lo recibido ni el cambio | medio | abierta |
+| [008](008_EfectivoRecibidoNoSeGuarda.md) | No se guarda lo recibido ni el cambio | medio | **cerrada** 2026-12-12 |
 | [010](010_VentasDelDiaPorFechaDeAlta.md) | Las ventas del día se cuentan por fecha de alta | alto | **cerrada** 2026-11-21 |
 | [011](011_TomarOrdenPierdeLaMesa.md) | Tomar orden pierde la mesa de la que vienes | alto | **cerrada** 2026-11-21 |
 | [012](012_TotalCuentaIncluyeLoPagado.md) | "Total cuenta" incluye lo ya pagado | bajo | **cerrada** 2026-12-11 |

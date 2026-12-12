@@ -13,9 +13,21 @@ El detalle de un cambio vive en su plan (`.docs/002_specs/`); aquí solo la deci
 
 ---
 
+## 2026-12-12 — Caja obligatoria para cobrar, corte a ciegas, cancelar solo con admin
+Sin caja abierta no se cobra; el corte se cuenta sin ver el esperado. Un pedido se cancela
+solo sin pagos, con motivo de lista y la contraseña de un admin, que la base verifica con
+bcrypt. **Por qué:** que todo pago caiga en un corte y el corte cuadre de verdad, y que una
+cancelación no dependa del id de empleado que manda el navegador (se puede falsear con la llave
+pública). Plan 016.
+
 ## 2026-12-12 — El cobro sigue pudiendo agregar productos
 Además de "Editar", el cobro conserva el catálogo. **Por qué:** al pagar, el cliente puede pedir
 algo rápido (un postre). Lo agregado en el cobro no sale en comanda de "agregado". Plan 015.
+
+## 2026-12-12 — Cambiar de mesa al editar, sin aviso impreso a la cocina
+Un pedido para comer aquí puede cambiar de mesa desde "Editar". No sale papel para la cocina:
+la tarjeta de Pedidos ya muestra la mesa nueva. **Por qué:** el cliente a veces se cambia de
+lugar o pide que lo cambien, y un papel más en la cocina es ruido. Plan 015.
 
 ## 2026-12-12 — Editar un pedido: solo agregar sobre lo cobrado o lo servido
 Lo cobrado no se suma, resta ni quita; en un pedido servido o listo lo que ya estaba no se

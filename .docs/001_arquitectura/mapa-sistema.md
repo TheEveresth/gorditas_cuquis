@@ -58,6 +58,7 @@ login → dashboard ───┤                    ├─→ tomar-orden → (o
 | `pedidos.html` | `pedidos.js` | seguimiento de pedidos desde el POS (la cocina usa la comanda impresa), con lo que lleva cada gordita | `ordenes`, `orden_items`, `orden_item_modificadores` |
 | `pos.html` | `pos.js` | cobro parcial o total; agrega gorditas a la cuenta con el mismo panel; ticket de venta al cerrar | todo lo anterior + RPC `cobrar_items` |
 | `tomar-orden.html?editar=<id>` | `tomar-orden.js` | editar una orden abierta: agregar productos (comanda solo de lo agregado); no resta lo cobrado ni lo ya servido | `ordenes`, `orden_paquetes`, `orden_items`, `orden_item_modificadores` |
+| `caja.html` | `caja.js` | abrir la caja con su fondo, entradas y retiros de efectivo, corte a ciegas e impresión; cortes anteriores (plan 016) | `cortes_caja`, `movimientos_caja`, `pagos_venta` (lectura); escribe solo por RPC: `abrir_caja`, `registrar_movimiento_caja`, `cerrar_caja` |
 | `historial.html` | `historial.js` | todas las órdenes con filtros combinables (número, nombre, teléfono, fechas de alta, estado); detalle, comanda, ticket o abrir la cuenta | `ordenes`, `orden_items`, `pagos_venta` (solo lectura) |
 
 El archivo más grande es `js/pantallas/pos.js` (~800 líneas). Para ubicarse:
@@ -84,7 +85,7 @@ en `decisiones.md`.
 
 ## Qué falta
 
-Sin pantalla todavía: corte de caja, gastos, nómina, inventario y administración de catálogos
+Sin pantalla todavía: gastos, nómina, inventario y administración de catálogos
 (productos, mesas, empleados). Las tablas de esos módulos ya existen, vacías y sin políticas.
 Ver `.docs/003_deuda/README.md`.
 

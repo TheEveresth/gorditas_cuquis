@@ -69,6 +69,7 @@ se descarga de internet.
 | Confirmar algo destructivo | `await ui.confirmar(mensaje, { titulo, aceptar, peligro: true })` |
 | Aviso que hay que leer | `await ui.alerta(mensaje, { titulo, tono })` |
 | Elegir entre acciones | `await ui.dialogo({ titulo, mensaje, acciones: [...] })` |
+| Varias acciones (3 o más) | `ui.dialogo({ ..., cerrable: true })`: X arriba a la derecha en lugar de un botón "Cerrar" en el pie |
 | Diálogo propio del HTML | `const cerrar = ui.abrirModal(fondo, { foco: "#campo" })` (foco atrapado, Escape, clic fuera) |
 | Botón que escribe en la base | `ui.ocupado(boton, async () => ...)` — bloquea el doble clic |
 | Catálogo del POS | `catalogoProductos.montar(el, { alProducto, alGordita, puedeAgregar })` |

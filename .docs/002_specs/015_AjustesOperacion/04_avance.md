@@ -119,9 +119,75 @@ verdad y la impresión física.
 El usuario decidió no quitar el catálogo del cobro: al pagar, el cliente puede pedir algo rápido
 (un postre). Lo que se agrega ahí no sale en comanda de "agregado"; para eso está "Editar".
 
+## 2026-12-12 — Paso 2 (3b) hecho: descartar paquete en el cobro
+
+- Botón de descartar en la cabecera de cada paquete del cobro. Aparece solo si ningún renglón
+  está pagado y la orden no está servida ni lista (la misma regla que quitar un producto).
+- Confirma si el paquete tiene productos. `datos.descartarPaquete` borra los renglones sin pagar,
+  cuenta lo que quedó y solo entonces borra el paquete. `orden_items.paquete_id` es
+  `on delete set null`: borrar un paquete con un renglón que otro cajero acaba de cobrar lo
+  dejaría sin paquete y fuera de la vista. En ese caso avisa y el paquete se queda.
+- Si era el último, se crea uno vacío y se recalcula el total. El paquete nuevo toma el número
+  más alto + 1, para no repetir un nombre que ya existe.
+- Rutas en `?v=2026-12-12e`.
+
+Verificado con las escrituras bloqueadas:
+- **#51 (pendiente):** muestra el botón y confirma con el número de productos y el importe.
+- **Con el DELETE simulado** (los renglones seguían en la base), no borra el paquete y avisa.
+- **Simulando que se borraron:** manda el DELETE de renglones sin pagar, el conteo, el DELETE del
+  paquete, el POST de "Paquete 1" y el PATCH del total.
+- **#46 (lista):** no muestra el botón.
+
+No verificado: el borrado real (escribe en la base) y el caso de un renglón pagado, porque no hay
+órdenes abiertas con pagos parciales.
+
+## 2026-12-12 — Cuenta pagada que no se cerraba (prueba del usuario, orden #52)
+
+Qué pasó: el usuario cobró el Paquete 2 y descartó el Paquete 1. Todo lo que quedaba estaba
+pagado, pero la cuenta siguió abierta, porque solo `cobrar_items` la cierra y ya no había nada
+que cobrar. Siguió saliendo en Pedidos con "Cobrar", y el cobro no dejaba hacer nada. Para
+cerrarla agregó un producto de $14 y lo cobró. La #52 quedó cerrada con $31 en tarjeta y $14 en
+efectivo.
+
+Corrección:
+- `sql/06_fn_cerrar_orden_pagada.sql` (RPC `cerrar_orden_pagada`, security definer). Cierra igual
+  que `cobrar_items`, y solo si la orden está abierta, tiene renglones y todos están pagados.
+  Una orden sin renglones no la cierra: eso sería una cancelación.
+- **Cobro:** llama a esa RPC después de descartar un paquete, después de quitar un producto y al
+  abrir una cuenta que ya quedó toda pagada. Si se cierra, sale el ticket igual que al terminar
+  de cobrar.
+- **Editar pedido:** si al guardar solo quedó lo pagado, cierra la cuenta, avisa que el ticket se
+  imprime desde Historial y no regresa al cobro.
+- Rutas en `?v=2026-12-12f`. El rollback `99` borra la función.
+
+Verificado con las escrituras bloqueadas: la #51, simulando que todo estaba pagado, llama a
+`cerrar_orden_pagada` al abrir el cobro y muestra el ticket "Cuenta cerrada". No verificado: la
+RPC real (requiere que se ejecute el script 06) y el cierre desde Editar.
+
+## 2026-12-12 — Cambio de mesa al editar un pedido
+
+Pedido del usuario: un cliente a veces se cambia de mesa. Decidió que no salga papel para la
+cocina.
+- En la edición de un pedido para comer aquí, el selector de mesa queda habilitado; el tipo
+  sigue fijo. Sin mesa no se guarda.
+- Un cambio de mesa cuenta como cambio: pregunta al salir sin guardar.
+- Si la mesa nueva ya tiene otra cuenta abierta, pide confirmar ("no se juntan").
+- `mesa_id` va en el mismo PATCH que los datos de la orden. Si se guardó, la comanda de lo
+  agregado y el regreso a Cuentas usan la mesa nueva.
+- Rutas en `?v=2026-12-12g`.
+
+Verificado con las escrituras bloqueadas: la #46 (Mesa 3) abre con la mesa habilitada y el tipo
+bloqueado. Al pasarla a la Mesa 4, simulando que está ocupada, pide confirmar, manda el PATCH con
+`mesa_id` de la Mesa 4, avisa "ahora en la Mesa 4" y regresa a Cuentas de la Mesa 4. La consola
+no marcó errores. No verificado: el guardado real.
+
 ## Estado BD
 
 Ejecutados por el usuario el 2026-12-12: `01`, `02`, `03`, `04` y `05`. Comprobado con
 consultas de solo lectura: check con `servido`; `folio` 1-49 sin nulos, identity, único,
 secuencia en 49 y `USAGE` para `anon`; 4 subcategorías con 6 jugos, 4 aguas, 8 refrescos y 5
 especiales; ninguna bebida activa en Bebidas. `99` sin ejecutar.
+
+Ejecutado por el usuario el 2026-12-12: `06`. Comprobado con consultas de solo lectura:
+`cerrar_orden_pagada` existe con `EXECUTE` para `anon`. Según el usuario, en su prueba todo
+funcionó bien.
