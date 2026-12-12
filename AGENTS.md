@@ -103,6 +103,7 @@ css/03-pantallas.css         reglas de una sola pantalla (gana a 02 por orden de
 
 js/core/conexion.js          URL y llave de Supabase; define el global `db`
 js/core/datos.js             TODAS las consultas a la base (`datos.<operacion>()`)
+js/core/gordita.js           precio y panel de la gordita (`gorditas`); lo usan tomar-orden y pos
 js/core/sesion.js            `empleado`, guard de sesión y `cerrarSesion()`
 js/pantallas/<pagina>.js     un archivo por pantalla, mismo nombre que el .html
 
@@ -148,8 +149,10 @@ Se cargan por su `description`. La tabla es solo el índice; el procedimiento vi
   1. `supabase-js` del CDN
   2. `js/core/conexion.js` — define `db`
   3. `js/core/datos.js` — define `datos`
-  4. `js/core/sesion.js` — define `empleado` y `cerrarSesion()`; **no** lo carga `index.html`
-  5. `js/pantallas/<pagina>.js`
+  4. `js/core/gordita.js` — define `gorditas`; solo en las pantallas que capturan gorditas
+     (`tomar-orden`, `pos`)
+  5. `js/core/sesion.js` — define `empleado` y `cerrarSesion()`; **no** lo carga `index.html`
+  6. `js/pantallas/<pagina>.js`
 - **Orden de las hojas de estilo**: `01-base.css`, `02-componentes.css`, `03-pantallas.css`.
   Las tres, en ese orden, en todas las pantallas. Un ajuste que deba ganarle a un componente va
   en `03-pantallas.css`, no con `!important`.

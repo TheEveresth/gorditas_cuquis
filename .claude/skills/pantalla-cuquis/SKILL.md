@@ -40,6 +40,7 @@ pantallas son relativos y planos (`window.location.href = "pos.html"`).
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js"></script>
 <script src="js/core/conexion.js"></script> <!-- define db -->
 <script src="js/core/datos.js"></script>    <!-- define datos -->
+<script src="js/core/gordita.js"></script>  <!-- define gorditas; solo tomar-orden y pos -->
 <script src="js/core/sesion.js"></script>   <!-- define empleado y cerrarSesion -->
 <script src="js/pantallas/<pagina>.js"></script>
 ```
@@ -53,6 +54,7 @@ empleado, y en el login daría una vuelta infinita.
 |---|---|---|
 | `db` | `conexion.js` | el cliente de Supabase. **Nunca** se crea otro con `createClient`, y una pantalla no lo usa directo |
 | `datos` | `datos.js` | todas las operaciones contra la base: `datos.productosActivos()`, `datos.cobrarItems(...)` |
+| `gorditas` | `gordita.js` | precio y panel de la gordita: `gorditas.cargar()`, `gorditas.pintarBotones(...)`. El precio de la gordita se arma **solo** aquí |
 | `empleado` | `sesion.js` | el empleado de `localStorage`; si no hay, ya redirigió al login |
 | `cerrarSesion()` | `sesion.js` | limpia `localStorage` y vuelve al login |
 
