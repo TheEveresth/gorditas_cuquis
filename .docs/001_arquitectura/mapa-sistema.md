@@ -55,13 +55,17 @@ login → dashboard ───┤                    ├─→ tomar-orden → (o
 | `cuentas.html` | `cuentas.js` | cuentas abiertas de una mesa | `ordenes`, `orden_items` |
 | `tomar-orden.html` | `tomar-orden.js` | captura por paquetes; la gordita con su panel (`js/core/gordita.js`) | `productos`, `categorias`, `modificador_*`, `modificadores`, `ordenes`, `orden_paquetes`, `orden_items`, `orden_item_modificadores` |
 | `para-llevar.html` | `para-llevar.js` | alta de pedido para llevar | `ordenes` |
-| `pedidos.html` | `pedidos.js` | cola de cocina, con lo que lleva cada gordita | `ordenes`, `orden_items`, `orden_item_modificadores` |
+| `pedidos.html` | `pedidos.js` | seguimiento de pedidos desde el POS (la cocina usa la comanda impresa), con lo que lleva cada gordita | `ordenes`, `orden_items`, `orden_item_modificadores` |
 | `pos.html` | `pos.js` | cobro parcial o total; agrega gorditas a la cuenta con el mismo panel | todo lo anterior + RPC `cobrar_items` |
 
 El archivo más grande es `js/pantallas/pos.js` (~800 líneas). Para ubicarse:
 `grep -n "function " js/pantallas/pos.js`.
 
 ## Decisiones de arquitectura vigentes
+
+- **Interfaz compartida en `js/core/`.** `ui.js` (iconos, diálogos, toasts, formato),
+  `shell.js` (navegación), `catalogo.js` (catálogo del POS), `orden.js` (cómo se lee una orden) y
+  `comanda.js` (comanda impresa). Guía visual: `design-system.md`. Desde el 2026-12-12.
 
 - **Sin build ni npm.** Se abre el HTML y corre; se edita y se recarga. El costo es que no hay
   módulos: todo son scripts clásicos y variables globales compartidas por orden de carga.

@@ -78,6 +78,11 @@ pantalla.
   Las reglas (incentivos, multas, préstamos) no están escritas en ningún lado más que en el
   Excel y en la cabeza del dueño: hay que levantarlas antes de programar.
 - **Inventario y recetas**: igual, tablas sin estrenar.
-- **Ticket y comanda**: hay una impresora de 58 mm (`PV-IMP-58MM-SC`) con sus drivers y tres
-  scripts de prueba en la carpeta vieja, y el Excel trae los formatos de `TICKET` y `COMANDA`.
-  El POS web no imprime nada.
+- **Ticket de venta**: no existe en el POS web. Hay una impresora de 58 mm (`PV-IMP-58MM-SC`)
+  con sus drivers y tres scripts de prueba en la carpeta vieja, y el Excel trae el formato de
+  `TICKET`.
+- **Comanda de cocina**: desde el 2026-12-12 se imprime con el diálogo de impresión del navegador
+  (`js/core/comanda.js`), a mano, desde la orden ya guardada. No lleva precios. Las copias salen
+  marcadas REIMPRESIÓN según un registro **de ese equipo**; imprimir no cambia preparación ni
+  pago. Falta probarla en la impresora física y decidir cómo se avisan los cambios a una orden
+  ya impresa (`.docs/REFACTOR_PROGRESS.md`).
