@@ -43,8 +43,9 @@ pantallas son relativos y planos (`window.location.href = "pos.html"`).
 <script src="js/core/datos.js?v=..."></script>    <!-- define datos -->
 <script src="js/core/gordita.js?v=..."></script>  <!-- gorditas: solo tomar-orden y pos -->
 <script src="js/core/catalogo.js?v=..."></script> <!-- catalogoProductos: solo tomar-orden y pos -->
-<script src="js/core/orden.js?v=..."></script>    <!-- modeloOrden: tomar-orden, pos, pedidos, dashboard -->
-<script src="js/core/comanda.js?v=..."></script>  <!-- comandas: tomar-orden, pos, pedidos -->
+<script src="js/core/orden.js?v=..."></script>    <!-- modeloOrden: tomar-orden, pos, pedidos, dashboard, historial -->
+<script src="js/core/comanda.js?v=..."></script>  <!-- comandas: tomar-orden, pos, pedidos, historial -->
+<script src="js/core/ticket.js?v=..."></script>   <!-- tickets: pos, historial -->
 <script src="js/core/sesion.js?v=..."></script>   <!-- define empleado y cerrarSesion -->
 <script src="js/core/shell.js?v=..."></script>    <!-- pinta barra lateral y superior -->
 <script src="js/pantallas/<pagina>.js?v=..."></script>
@@ -66,7 +67,8 @@ El `?v=` es la fecha del último cambio. Si se edita un `.css` o `.js`, se sube 
 | `gorditas` | `gordita.js` | precio y configurador de la gordita: `gorditas.abrir(...)`, `gorditas.estandar(...)`. El precio se arma **solo** aquí |
 | `catalogoProductos` | `catalogo.js` | buscador + categorías + rejilla: `catalogoProductos.montar(el, {...})`, y `productoRapido()` |
 | `modeloOrden` | `orden.js` | cómo se lee una orden: origen, estado de preparación, qué lleva cada renglón |
-| `comandas` | `comanda.js` | `comandas.imprimir(ordenId)`, `comandas.vistaPrevia(ordenId)`, `comandas.estado(ordenId)` |
+| `comandas` | `comanda.js` | `comandas.imprimir(ordenId)`, `comandas.vistaPrevia(ordenId)`, `comandas.estado(ordenId)`, `comandas.enviar(texto, opciones)` |
+| `tickets` | `ticket.js` | `tickets.vistaPrevia(ordenId, { cobro, atendio })` |
 | `empleado` | `sesion.js` | el empleado de `localStorage`; si no hay, ya redirigió al login |
 | `cerrarSesion()` | `sesion.js` | borra la sesión (no las preferencias del equipo) y vuelve al login |
 
@@ -79,7 +81,7 @@ Son scripts clásicos: un `const` del nivel superior es del script, **no** de `w
 |---|---|---|
 | `empleado` | `index.js` al entrar | todas, vía `sesion.js` |
 | `mesa` | `mesas.js` al elegir mesa | `cuentas.js`, `pos.js`, `shell.js` |
-| `ordenActual` | `cuentas.js`, `pedidos.js`, `para-llevar.js` | `pos.js` (y la borra al cobrar) |
+| `ordenActual` | `cuentas.js`, `pedidos.js` | `pos.js` (y la borra al cobrar) |
 | `navPlegada` | `shell.js` | `shell.js`: la barra lateral plegada fuera del POS |
 | `comandasImpresas` | `comanda.js` | `comanda.js`, `pedidos.js`, `pos.js`: qué comandas se confirmaron impresas en este equipo (3 días) |
 
@@ -92,7 +94,6 @@ Una pantalla que necesite algo más de `localStorage` lo declara aquí antes de 
 
 ```
 index -> dashboard -> mesas -> cuentas -> tomar-orden
-                   -> para-llevar -> pos
                    -> pedidos -> pos
 cuentas/pedidos -> pos -> (cobra) -> cuentas o pedidos
 ```

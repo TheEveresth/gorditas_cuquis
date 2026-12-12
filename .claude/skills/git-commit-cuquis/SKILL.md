@@ -41,7 +41,7 @@ Clasificar cada archivo en grupos. Los grupos de este repo:
 
 | Grupo | Archivos |
 |---|---|
-| `pos`, `cuentas`, `mesas`, `pedidos`, `login`, `dashboard`, `tomar-orden`, `para-llevar` | la pantalla y su `js/pantallas/<pagina>.js` |
+| `pos`, `cuentas`, `mesas`, `pedidos`, `login`, `dashboard`, `tomar-orden`, `historial` | la pantalla y su `js/pantallas/<pagina>.js` |
 | `core` | `js/core/conexion.js`, `js/core/datos.js`, `js/core/sesion.js` |
 | `css` | `css/*.css` |
 | `docs` | `.docs/`, `README.md` |

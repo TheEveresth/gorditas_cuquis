@@ -93,14 +93,16 @@ dashboard.html               tablero          -> js/pantallas/dashboard.js
 mesas.html                   mapa de mesas    -> js/pantallas/mesas.js
 cuentas.html                 cuentas de mesa  -> js/pantallas/cuentas.js
 tomar-orden.html             captura de orden -> js/pantallas/tomar-orden.js
-para-llevar.html             pedido para llevar -> js/pantallas/para-llevar.js
 pedidos.html                 cola de cocina   -> js/pantallas/pedidos.js
 pos.html                     cobro            -> js/pantallas/pos.js
+historial.html               historial y filtros -> js/pantallas/historial.js
 
 css/01-base.css              tokens del Design System, reset, armazón (barra lateral y superior)
 css/02-componentes.css       componentes: botón, campo, diálogo, tabla, insignia, catálogo, orden, configurador
 css/03-pantallas.css         reglas de una sola pantalla (gana a 02 por orden de carga)
 img/logo.png                 logotipo oficial (copia reducida de Logo2.png)
+img/logo-ticket.png          el mismo logo en blanco y negro puro, para la térmica
+img/logo-icono.png           la "C" del favicon, para la barra lateral plegada
 
 js/core/conexion.js          URL y llave de Supabase; define el global `db`
 js/core/ui.js                iconos, dinero, escape, toasts, diálogos, anti doble clic (`ui`)
@@ -109,6 +111,7 @@ js/core/gordita.js           precio y configurador de la gordita (`gorditas`)
 js/core/catalogo.js          catálogo del POS y producto rápido (`catalogoProductos`)
 js/core/orden.js             modelo de presentación de una orden, para seguimiento y comanda (`modeloOrden`)
 js/core/comanda.js           comanda de cocina: formato 58 mm, impresión y reimpresión (`comandas`)
+js/core/ticket.js            ticket de venta al cerrar la cuenta: logo, datos del negocio, pagos (`tickets`)
 js/core/sesion.js            `empleado`, guard de sesión y `cerrarSesion()`
 js/core/shell.js             barra lateral y barra superior de todas las pantallas con sesión
 js/pantallas/<pagina>.js     un archivo por pantalla, mismo nombre que el .html
@@ -165,7 +168,8 @@ Se cargan por su `description`. La tabla es solo el índice; el procedimiento vi
   4. `js/core/datos.js` — define `datos`
   5. solo las que la pantalla usa, en este orden: `gordita.js` y `catalogo.js` (captura:
      `tomar-orden`, `pos`), `orden.js` y `comanda.js` (`tomar-orden`, `pos`, `pedidos`;
-     `dashboard` solo `orden.js`)
+     `dashboard` solo `orden.js`) y `ticket.js` (`pos` e `historial`, después de `comanda.js`; `historial` carga `orden.js`,
+     `comanda.js` y `ticket.js`)
   6. `js/core/sesion.js` — define `empleado` y `cerrarSesion()`; **no** lo carga `index.html`
   7. `js/core/shell.js` — pinta la navegación; tampoco va en `index.html`
   8. `js/pantallas/<pagina>.js`
