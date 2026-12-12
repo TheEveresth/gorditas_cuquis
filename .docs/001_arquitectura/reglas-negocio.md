@@ -69,6 +69,12 @@ catálogos todavía no existe.
 negativo), pero quién lo autoriza y cómo se registra es el módulo `consumos_empleado`, sin
 pantalla.
 
+### Editar un pedido abierto (2026-12-12, plan 015)
+El cliente puede agregar productos a un pedido ya guardado. Lo **cobrado** no se resta ni se
+quita, y en un pedido ya **servido** (o listo para entregar o cobrar) nada de lo que ya estaba
+se resta: solo se agrega. Lo agregado sale en una comanda propia ("AGREGADO A LA ORDEN") y el
+pedido vuelve a "por preparar". Vive en `tomar-orden.js` (edición) y `pos.js` (cobro).
+
 ## Cosas que el sistema todavía no sabe hacer
 
 - **Corte de caja**: no existe. Y no se puede cuadrar el efectivo, porque lo recibido no se

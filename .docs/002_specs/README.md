@@ -7,6 +7,7 @@ empezar, así que no crece a resumen. El procedimiento está en la skill `plan-c
 |---|---|---|---|
 | [009](009_DeudasBd/) | Deudas de la base | abierto | `revoke` de `rls_auto_enable()`; script escrito, sin ejecutar |
 | [013](013_PrecioGordita/) | Precio de la gordita y catálogo real | **cerrado** 2026-12-12 | catálogo real cargado; la gordita se captura y se cobra con sus guisos en `tomar-orden` y `pos` |
+| [015](015_AjustesOperacion/) | Ajustes de operación tras el rediseño | en curso | 12 ajustes: validaciones, paquetes, ticket, estados de mesa, subcategorías, historial |
 
 Estados: `abierto` (escrito, sin empezar), `en curso`, `cerrado`.
 

@@ -2,7 +2,8 @@
 
 Proyecto de Supabase **`fkzargiqommrbagqnemm`**, Postgres 17, esquema `public`. Todas las tablas
 tienen RLS prendido. `NN` = no acepta nulos. Tomado de `information_schema` el **2026-11-14**;
-las tablas de modificadores y `productos.grupos_modificadores`, el **2026-12-11** (plan 013).
+las tablas de modificadores y `productos.grupos_modificadores`, el **2026-12-11** (plan 013);
+`ordenes.folio`, `categorias.padre_id` y el estado `servido`, el **2026-12-12** (plan 015).
 
 Este archivo es la referencia: **no se consulta la base para saber qué columnas hay.** Si al
 trabajar se descubre que cambió, se actualiza aquí y se avisa.
@@ -11,7 +12,7 @@ trabajar se descubre que cambió, se actualiza aquí y se avisa.
 
 ### `ordenes` — una cuenta
 ```
-id uuid NN, mesa_id uuid, cliente_id uuid, empleado_id uuid,
+id uuid NN, folio bigint NN identity unique, mesa_id uuid, cliente_id uuid, empleado_id uuid,
 tipo text NN, estado text NN, estado_preparacion text,
 fecha_programada timestamptz, subtotal numeric, descuento numeric, total numeric,
 created_at timestamptz, closed_at timestamptz,
@@ -23,12 +24,15 @@ referencia text, nombre_cliente text, telefono_cliente text, excepciones text, n
   escribe los dos primeros; los otros dos quedaron del diseño del Excel y no tienen pantalla.
 - `estado`: el `check` permite `abierta` | `cerrada` | `cancelada`. `cobrar_items` la cierra
   cuando no queda nada pendiente. **Nada cancela una orden todavía.**
-- `estado_preparacion`: el `check` permite `pendiente` | `en_produccion` | `listo` |
-  `entregado`, y el default es `pendiente`. Una orden de mesa nace `pendiente` y una para
-  llevar `en_produccion`; `pedidos.html` pinta las dos juntas en "Por preparar" y `listo`
-  aparte. `listo` lo pone el botón "Marcar lista" de cocina, y **`entregado` lo pone la RPC
-  `cobrar_items`** al cerrar la cuenta (comprobado el 2026-11-21 cobrando una orden de prueba).
-  Nadie lo escribe desde el navegador.
+- `estado_preparacion`: el `check` permite `pendiente` | `en_produccion` | `servido` | `listo` |
+  `entregado`, y el default es `pendiente`. Una orden de mesa nace `pendiente` y va a `servido`
+  ("Comiendo", botón "Marcar servida") y a `listo` ("Listo para cobrar", botón "Pidió la
+  cuenta"). Una para llevar nace `en_produccion` y va a `listo` ("Marcar lista").
+  `pedidos.html` tiene una columna por etapa. **`entregado` lo pone la RPC `cobrar_items`** al
+  cerrar la cuenta (comprobado el 2026-11-21); nadie lo escribe desde el navegador.
+- `folio`: número de orden consecutivo que ve la gente (comanda, ticket, listas, historial). Las
+  49 órdenes anteriores se numeraron por `created_at` el 2026-12-12; las nuevas lo toman de la
+  secuencia `ordenes_folio_seq`. La llave sigue siendo `id` (uuid).
 - `mesa_id` es nulo en los pedidos para llevar.
 
 ### `orden_paquetes` — agrupación de renglones dentro de una cuenta
@@ -63,11 +67,13 @@ cobrado_por uuid, fecha timestamptz
 productos:  id uuid NN, categoria_id uuid, nombre text NN,
             precio_venta numeric NN, precio_empleado numeric NN, activo boolean, created_at,
             grupos_modificadores text[]
-categorias: id uuid NN, nombre text NN, activa boolean
+categorias: id uuid NN, nombre text NN, activa boolean, padre_id uuid -> categorias
 mesas:      id uuid NN, numero integer NN, nombre text, activa boolean
 ```
 `productos` no tiene política de `insert`: no hay pantalla de administración. `nombre` **no** es
 único (el seed lo cuida con `where not exists`); `categorias.nombre` sí.
+`categorias.padre_id` nulo = categoría principal; con valor, subcategoría (Jugos, Aguas,
+Refrescos y Especiales cuelgan de Bebidas; las bebidas apuntan a la subcategoría).
 `grupos_modificadores` dice qué grupos acepta el producto: `{tortilla,guiso,extra}` en la
 `Gordita` y nulo en todo lo demás.
 

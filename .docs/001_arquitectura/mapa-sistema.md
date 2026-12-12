@@ -21,7 +21,7 @@ Navegador                         Supabase (fkzargiqommrbagqnemm)
 ```
                      ┌─ mesas → cuentas ──┐
 login → dashboard ───┤                    ├─→ tomar-orden → (orden abierta)
-                     └─ para-llevar ──────┘
+                     └─ nueva orden ──────┘
                                                      │
                               pedidos (cocina) ◀─────┘
                                                      │
@@ -33,7 +33,8 @@ login → dashboard ───┤                    ├─→ tomar-orden → (o
 1. **Entrar.** `index.html` pide número de empleado y contraseña. La contraseña se verifica con
    `bcrypt` **dentro de la base** (RPC `login_empleado`); el navegador no puede leer la tabla
    `empleados`. El empleado que vuelve queda en `localStorage`.
-2. **Abrir cuenta.** De mesa (`mesas` → `cuentas`) o para llevar (`para-llevar`). Se crea un
+2. **Abrir cuenta.** De mesa (`mesas` → `cuentas`) o para llevar (`tomar-orden`,
+   tipo "Para llevar"; la pantalla `para-llevar` se quitó el 2026-12-12, plan 015). Se crea un
    renglón en `ordenes` con `estado = 'abierta'` y `tipo = 'local' | 'para_llevar'`.
 3. **Capturar.** `tomar-orden` agrega los productos. Los renglones se agrupan en **paquetes**
    (`orden_paquetes`): un paquete es lo que va junto para una persona o para una entrega.
@@ -54,9 +55,10 @@ login → dashboard ───┤                    ├─→ tomar-orden → (o
 | `mesas.html` | `mesas.js` | mapa de mesas con su total actual | `mesas`, `ordenes` |
 | `cuentas.html` | `cuentas.js` | cuentas abiertas de una mesa | `ordenes`, `orden_items` |
 | `tomar-orden.html` | `tomar-orden.js` | captura por paquetes; la gordita con su panel (`js/core/gordita.js`) | `productos`, `categorias`, `modificador_*`, `modificadores`, `ordenes`, `orden_paquetes`, `orden_items`, `orden_item_modificadores` |
-| `para-llevar.html` | `para-llevar.js` | alta de pedido para llevar | `ordenes` |
 | `pedidos.html` | `pedidos.js` | seguimiento de pedidos desde el POS (la cocina usa la comanda impresa), con lo que lleva cada gordita | `ordenes`, `orden_items`, `orden_item_modificadores` |
-| `pos.html` | `pos.js` | cobro parcial o total; agrega gorditas a la cuenta con el mismo panel | todo lo anterior + RPC `cobrar_items` |
+| `pos.html` | `pos.js` | cobro parcial o total; agrega gorditas a la cuenta con el mismo panel; ticket de venta al cerrar | todo lo anterior + RPC `cobrar_items` |
+| `tomar-orden.html?editar=<id>` | `tomar-orden.js` | editar una orden abierta: agregar productos (comanda solo de lo agregado); no resta lo cobrado ni lo ya servido | `ordenes`, `orden_paquetes`, `orden_items`, `orden_item_modificadores` |
+| `historial.html` | `historial.js` | todas las órdenes con filtros combinables (número, nombre, teléfono, fechas de alta, estado); detalle, comanda, ticket o abrir la cuenta | `ordenes`, `orden_items`, `pagos_venta` (solo lectura) |
 
 El archivo más grande es `js/pantallas/pos.js` (~800 líneas). Para ubicarse:
 `grep -n "function " js/pantallas/pos.js`.
@@ -65,7 +67,7 @@ El archivo más grande es `js/pantallas/pos.js` (~800 líneas). Para ubicarse:
 
 - **Interfaz compartida en `js/core/`.** `ui.js` (iconos, diálogos, toasts, formato),
   `shell.js` (navegación), `catalogo.js` (catálogo del POS), `orden.js` (cómo se lee una orden) y
-  `comanda.js` (comanda impresa). Guía visual: `design-system.md`. Desde el 2026-12-12.
+  `comanda.js` (comanda impresa) y `ticket.js` (ticket de venta). Guía visual: `design-system.md`. Desde el 2026-12-12.
 
 - **Sin build ni npm.** Se abre el HTML y corre; se edita y se recarga. El costo es que no hay
   módulos: todo son scripts clásicos y variables globales compartidas por orden de carga.
