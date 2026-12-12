@@ -97,14 +97,20 @@ para-llevar.html             pedido para llevar -> js/pantallas/para-llevar.js
 pedidos.html                 cola de cocina   -> js/pantallas/pedidos.js
 pos.html                     cobro            -> js/pantallas/pos.js
 
-css/01-base.css              variables de marca, reset, barra superior
-css/02-componentes.css       panel, rejilla de productos, carrito, pago, botones
+css/01-base.css              tokens del Design System, reset, armazón (barra lateral y superior)
+css/02-componentes.css       componentes: botón, campo, diálogo, tabla, insignia, catálogo, orden, configurador
 css/03-pantallas.css         reglas de una sola pantalla (gana a 02 por orden de carga)
+img/logo.png                 logotipo oficial (copia reducida de Logo2.png)
 
 js/core/conexion.js          URL y llave de Supabase; define el global `db`
+js/core/ui.js                iconos, dinero, escape, toasts, diálogos, anti doble clic (`ui`)
 js/core/datos.js             TODAS las consultas a la base (`datos.<operacion>()`)
-js/core/gordita.js           precio y panel de la gordita (`gorditas`); lo usan tomar-orden y pos
+js/core/gordita.js           precio y configurador de la gordita (`gorditas`)
+js/core/catalogo.js          catálogo del POS y producto rápido (`catalogoProductos`)
+js/core/orden.js             modelo de presentación de una orden, para seguimiento y comanda (`modeloOrden`)
+js/core/comanda.js           comanda de cocina: formato 58 mm, impresión y reimpresión (`comandas`)
 js/core/sesion.js            `empleado`, guard de sesión y `cerrarSesion()`
+js/core/shell.js             barra lateral y barra superior de todas las pantallas con sesión
 js/pantallas/<pagina>.js     un archivo por pantalla, mismo nombre que el .html
 
 .claude/skills/<nombre>/SKILL.md   skills del proyecto (cuerpo canónico)
@@ -114,6 +120,7 @@ js/pantallas/<pagina>.js     un archivo por pantalla, mismo nombre que el .html
 .docs/002_specs/README.md    índice de planes de cambio
 .docs/002_specs/<NNN>_<Nombre>/   un plan (spec, pasos, sql/, avance)
 .docs/003_deuda/README.md    índice de deuda técnica
+.docs/REFACTOR_PROGRESS.md   avance de la refactorización visual (Cuquis ERP)
 ```
 
 **Diferencia con COMPRE:** aquí las skills son canónicas en `.claude/skills/`, no en `.agents/`
@@ -145,14 +152,25 @@ Se cargan por su `description`. La tabla es solo el índice; el procedimiento vi
 - **Una pantalla = tres piezas**: `<pagina>.html`, `js/pantallas/<pagina>.js` (mismo nombre) y,
   si necesita estilos propios, un bloque en `css/03-pantallas.css`. Detalle:
   skill `pantalla-cuquis`.
+- **Design System**: colores, espacios, radios y tipografía salen de los tokens de
+  `css/01-base.css` (`var(--...)`); no se escriben hexadecimales en una pantalla. Antes de crear un
+  componente, revisar `.docs/001_arquitectura/design-system.md`.
+- **Texto en `innerHTML`**: todo dato que venga de la base o del usuario pasa por `ui.esc()`.
+- **Acciones que escriben** (guardar, cobrar, crear): van dentro de `ui.ocupado(boton, fn)` para
+  que un doble clic no duplique órdenes ni cobros.
 - **Orden de los `<script>`** (es obligatorio, los archivos dependen de él):
   1. `supabase-js` del CDN
   2. `js/core/conexion.js` — define `db`
-  3. `js/core/datos.js` — define `datos`
-  4. `js/core/gordita.js` — define `gorditas`; solo en las pantallas que capturan gorditas
-     (`tomar-orden`, `pos`)
-  5. `js/core/sesion.js` — define `empleado` y `cerrarSesion()`; **no** lo carga `index.html`
-  6. `js/pantallas/<pagina>.js`
+  3. `js/core/ui.js` — define `ui`
+  4. `js/core/datos.js` — define `datos`
+  5. solo las que la pantalla usa, en este orden: `gordita.js` y `catalogo.js` (captura:
+     `tomar-orden`, `pos`), `orden.js` y `comanda.js` (`tomar-orden`, `pos`, `pedidos`;
+     `dashboard` solo `orden.js`)
+  6. `js/core/sesion.js` — define `empleado` y `cerrarSesion()`; **no** lo carga `index.html`
+  7. `js/core/shell.js` — pinta la navegación; tampoco va en `index.html`
+  8. `js/pantallas/<pagina>.js`
+- **Versión en las rutas**: los `.css` y `.js` propios se cargan con `?v=AAAA-MM-DD`. Al cambiar
+  uno, se sube la fecha en los `.html` para que el navegador del POS no mezcle archivos viejos.
 - **Orden de las hojas de estilo**: `01-base.css`, `02-componentes.css`, `03-pantallas.css`.
   Las tres, en ese orden, en todas las pantallas. Un ajuste que deba ganarle a un componente va
   en `03-pantallas.css`, no con `!important`.
