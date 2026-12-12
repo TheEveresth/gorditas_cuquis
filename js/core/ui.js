@@ -257,7 +257,9 @@ const ui = (() => {
 
   // acciones: [{ texto, valor, clase, icono }]. La última es la principal y
   // recibe el foco. Escape o clic fuera devuelven `null`.
-  function dialogo({ titulo, mensaje = "", html = "", tono = "info", acciones, nombreIcono }) {
+  // `cerrable`: una X arriba a la derecha en lugar de un botón "Cerrar" en el pie,
+  // para diálogos con varias acciones (el pie no alcanza en pantallas angostas).
+  function dialogo({ titulo, mensaje = "", html = "", tono = "info", acciones, nombreIcono, cerrable = false }) {
     return new Promise(resolver => {
       const fondo = document.createElement("div");
       fondo.className = "modal-fondo";
@@ -266,7 +268,8 @@ const ui = (() => {
       const iconoTono = nombreIcono || { peligro: "alerta", exito: "check", aviso: "alerta", info: "info" }[tono];
 
       fondo.innerHTML = `
-        <div class="dialogo" role="${tono === "peligro" ? "alertdialog" : "dialog"}" aria-modal="true" aria-labelledby="${idTitulo}">
+        <div class="dialogo ${cerrable ? "dialogo-cerrable" : ""}" role="${tono === "peligro" ? "alertdialog" : "dialog"}" aria-modal="true" aria-labelledby="${idTitulo}">
+          ${cerrable ? `<button type="button" class="btn btn-fantasma btn-icono dialogo-cerrar" aria-label="Cerrar">${icono("cerrar")}</button>` : ""}
           <div class="dialogo-cuerpo">
             <div class="dialogo-mensaje">
               <div class="dialogo-icono ${tono}">${icono(iconoTono)}</div>
@@ -297,6 +300,8 @@ const ui = (() => {
         btn.addEventListener("click", () => terminar(a.valor));
         pie.appendChild(btn);
       });
+
+      fondo.querySelector(".dialogo-cerrar")?.addEventListener("click", () => terminar(null));
 
       fondo.addEventListener("mousedown", e => {
         if (e.target === fondo) terminar(null);
