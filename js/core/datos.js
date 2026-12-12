@@ -23,9 +23,15 @@
 // la llave publica. Lo que se puede hacer o no lo deciden las politicas RLS,
 // los GRANT y las RPC de la base. Ver .claude/skills/supabase-cuquis.
 
+// El aviso sale como notificación de ui.js; si ui.js no cargó, como alert.
 function avisarError(mensaje, error) {
   console.error(mensaje, error);
-  alert(mensaje);
+
+  if (typeof ui !== "undefined") {
+    ui.toast(mensaje, "error");
+  } else {
+    alert(mensaje);
+  }
 }
 
 const datos = {
@@ -265,17 +271,17 @@ const datos = {
     return data;
   },
 
-  // Ordenes locales abiertas, para contar cuantas mesas estan ocupadas.
-  async ordenesLocalesAbiertas() {
+  // Resumen de las ordenes abiertas para el panel: mesas ocupadas, lo que
+  // falta por preparar y la actividad reciente. Sin renglones: es ligera.
+  async ordenesAbiertasResumen() {
     const { data, error } = await db
       .from("ordenes")
-      .select("mesa_id")
+      .select("id, tipo, mesa_id, estado_preparacion, nombre_cliente, referencia, total, created_at, mesas ( numero )")
       .eq("estado", "abierta")
-      .eq("tipo", "local")
-      .not("mesa_id", "is", null);
+      .order("created_at", { ascending: false });
 
     if (error) {
-      avisarError("Error al cargar las mesas ocupadas", error);
+      avisarError("Error al cargar las órdenes abiertas", error);
       return null;
     }
 

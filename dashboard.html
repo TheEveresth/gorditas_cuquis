@@ -2,67 +2,106 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <title>Dashboard | Gorditas Cuquis</title>
-  <link rel="icon" type="image/x-icon" href="favicon.png">
-  <link rel="stylesheet" href="css/01-base.css">
-  <link rel="stylesheet" href="css/02-componentes.css">
-  <link rel="stylesheet" href="css/03-pantallas.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Panel | Gorditas Cuquis</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="stylesheet" href="css/01-base.css?v=2026-12-12">
+  <link rel="stylesheet" href="css/02-componentes.css?v=2026-12-12">
+  <link rel="stylesheet" href="css/03-pantallas.css?v=2026-12-12">
 </head>
-<body>
+<body data-pantalla="dashboard">
 
-<header class="topbar">
-  <div>
-    <h1>Gorditas Cuquis</h1>
-    <p>Panel principal</p>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar" aria-label="Navegación principal"></aside>
+  <div class="drawer-fondo" id="drawerFondo"></div>
+
+  <div class="app-main">
+    <header class="topbar" id="topbar">
+      <div class="topbar-titulo">
+        <h1 id="saludo">Panel</h1>
+        <p id="fechaHoy"></p>
+      </div>
+    </header>
+
+    <main class="page">
+      <div class="page-ancho">
+
+        <section class="metricas" aria-label="Indicadores de hoy">
+          <article class="metrica">
+            <div class="metrica-cabecera"><span>Ventas de hoy</span><span class="metrica-icono" data-icono="dinero"></span></div>
+            <strong class="metrica-valor" id="ventasHoy">—</strong>
+            <span class="metrica-nota">Suma de los cobros registrados hoy</span>
+          </article>
+          <article class="metrica">
+            <div class="metrica-cabecera"><span>Órdenes cobradas hoy</span><span class="metrica-icono" data-icono="orden"></span></div>
+            <strong class="metrica-valor" id="ordenesHoy">—</strong>
+            <span class="metrica-nota">Cuentas con al menos un cobro hoy</span>
+          </article>
+          <article class="metrica">
+            <div class="metrica-cabecera"><span>Mesas ocupadas</span><span class="metrica-icono" data-icono="mesa"></span></div>
+            <strong class="metrica-valor" id="mesasActivas">—</strong>
+            <span class="metrica-nota" id="mesasNota">Con cuenta abierta ahora</span>
+          </article>
+          <article class="metrica">
+            <div class="metrica-cabecera"><span>Por preparar</span><span class="metrica-icono" data-icono="fuego"></span></div>
+            <strong class="metrica-valor" id="porPreparar">—</strong>
+            <span class="metrica-nota">Órdenes abiertas pendientes o en preparación</span>
+          </article>
+        </section>
+
+        <nav class="accesos" aria-label="Accesos rápidos">
+          <a class="acceso acceso-principal" href="tomar-orden.html">
+            <span class="acceso-icono" data-icono="orden"></span>
+            <span><strong>Nueva orden</strong><span>Capturar por paquetes</span></span>
+          </a>
+          <a class="acceso" href="mesas.html">
+            <span class="acceso-icono" data-icono="mesa"></span>
+            <span><strong>Mesas</strong><span>Cuentas del local</span></span>
+          </a>
+          <a class="acceso" href="pedidos.html">
+            <span class="acceso-icono" data-icono="pedidos"></span>
+            <span><strong>Pedidos</strong><span>Seguimiento y comandas</span></span>
+          </a>
+          <a class="acceso" href="para-llevar.html">
+            <span class="acceso-icono" data-icono="bolsa"></span>
+            <span><strong>Para llevar</strong><span>Abrir pedido y cobrar</span></span>
+          </a>
+        </nav>
+
+        <div class="dashboard-columnas">
+          <section class="panel">
+            <div class="panel-cabecera">
+              <h2>Órdenes abiertas</h2>
+              <a class="btn btn-fantasma btn-sm" href="pedidos.html">Ver seguimiento</a>
+            </div>
+            <div id="ordenesAbiertas">
+              <div class="estado-cargando" role="status">Cargando…</div>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-cabecera">
+              <h2>Cobros de hoy por método</h2>
+            </div>
+            <div class="panel-cuerpo" id="cobrosMetodo">
+              <div class="estado-cargando" role="status">Cargando…</div>
+            </div>
+          </section>
+        </div>
+
+      </div>
+    </main>
   </div>
-  <button class="btn-secondary" onclick="cerrarSesion()">Cerrar sesión</button>
-</header>
-
-<main class="dashboard">
-  <section class="welcome-card">
-    <h2 id="bienvenida">Bienvenido</h2>
-    <p>Selecciona una opción para comenzar.</p>
-  </section>
-
-  <section class="dashboard-grid">
-    <article class="metric-card">
-      <span>Ventas de hoy</span>
-      <strong id="ventasHoy">$0.00</strong>
-    </article>
-
-    <article class="metric-card">
-      <span>Órdenes de hoy</span>
-      <strong id="ordenesHoy">0</strong>
-    </article>
-
-    <article class="metric-card">
-      <span>Mesas activas</span>
-      <strong id="mesasActivas">0</strong>
-    </article>
-  </section>
-
-  <section class="quick-actions">
-    <button class="btn-primary" onclick="window.location.href='tomar-orden.html'">
-      Tomar orden
-    </button>
-
-    <button class="btn-secondary" onclick="window.location.href='mesas.html'">
-      Local / Mesas
-    </button>
-
-    <button class="btn-success" onclick="window.location.href='pedidos.html'">
-      Pedidos pendientes
-    </button>
-  </section>
-</main>
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
-<script src="js/core/conexion.js"></script>
-<script src="js/core/datos.js"></script>
-<script src="js/core/sesion.js"></script>
-<script src="js/pantallas/dashboard.js"></script>
+<script src="js/core/conexion.js?v=2026-12-12"></script>
+<script src="js/core/ui.js?v=2026-12-12"></script>
+<script src="js/core/datos.js?v=2026-12-12"></script>
+<script src="js/core/orden.js?v=2026-12-12"></script>
+<script src="js/core/sesion.js?v=2026-12-12"></script>
+<script src="js/core/shell.js?v=2026-12-12"></script>
+<script src="js/pantallas/dashboard.js?v=2026-12-12"></script>
 
 </body>
 </html>
-
-    

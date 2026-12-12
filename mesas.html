@@ -2,39 +2,47 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Mesas | Gorditas Cuquis</title>
-  <link rel="icon" type="image/x-icon" href="favicon.png">
-  <link rel="stylesheet" href="css/01-base.css">
-  <link rel="stylesheet" href="css/02-componentes.css">
-  <link rel="stylesheet" href="css/03-pantallas.css">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="stylesheet" href="css/01-base.css?v=2026-12-12">
+  <link rel="stylesheet" href="css/02-componentes.css?v=2026-12-12">
+  <link rel="stylesheet" href="css/03-pantallas.css?v=2026-12-12">
 </head>
-<body>
+<body data-pantalla="mesas">
 
-<header class="topbar">
-  <div>
-    <h1>Gorditas Cuquis</h1>
-    <p>Mesas / Local</p>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar" aria-label="Navegación principal"></aside>
+  <div class="drawer-fondo" id="drawerFondo"></div>
+
+  <div class="app-main">
+    <header class="topbar" id="topbar">
+      <div class="topbar-titulo">
+        <h1>Mesas</h1>
+        <p>Elige una mesa para ver sus cuentas o abrir una nueva</p>
+      </div>
+      <div class="topbar-acciones">
+        <div class="resumen-mesas" id="resumenMesas" aria-live="polite"></div>
+      </div>
+    </header>
+
+    <main class="page">
+      <div class="page-ancho">
+        <section id="mesas" class="mesas-rejilla" aria-label="Mesas del local">
+          <div class="estado-cargando" role="status">Cargando mesas…</div>
+        </section>
+      </div>
+    </main>
   </div>
-
-  <button class="btn-secondary" onclick="window.location.href='dashboard.html'">
-    Volver
-  </button>
-</header>
-
-<main class="dashboard">
-  <section class="welcome-card">
-    <h2>Mesas</h2>
-    <p>Selecciona una mesa para ver sus cuentas o abrir una nueva.</p>
-  </section>
-
-  <section id="mesas" class="dashboard-grid"></section>
-</main>
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
-<script src="js/core/conexion.js"></script>
-<script src="js/core/datos.js"></script>
-<script src="js/core/sesion.js"></script>
-<script src="js/pantallas/mesas.js"></script>
+<script src="js/core/conexion.js?v=2026-12-12"></script>
+<script src="js/core/ui.js?v=2026-12-12"></script>
+<script src="js/core/datos.js?v=2026-12-12"></script>
+<script src="js/core/sesion.js?v=2026-12-12"></script>
+<script src="js/core/shell.js?v=2026-12-12"></script>
+<script src="js/pantallas/mesas.js?v=2026-12-12"></script>
 
 </body>
 </html>

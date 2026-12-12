@@ -2,36 +2,52 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <title>Login | Gorditas Cuquis</title>
-  <link rel="icon" type="image/x-icon" href="favicon.png">
-  <link rel="stylesheet" href="css/01-base.css">
-  <link rel="stylesheet" href="css/02-componentes.css">
-  <link rel="stylesheet" href="css/03-pantallas.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Iniciar sesión | Gorditas Cuquis</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="stylesheet" href="css/01-base.css?v=2026-12-12">
+  <link rel="stylesheet" href="css/02-componentes.css?v=2026-12-12">
+  <link rel="stylesheet" href="css/03-pantallas.css?v=2026-12-12">
 </head>
-<body class="login-body">
+<body>
 
-  <main class="login-container">
-    <section class="login-card">
-      <div class="login-brand">
-        <h1>Gorditas Cuquis</h1>
-        <p>Sistema punto de venta</p>
+<main class="login">
+  <section class="login-marca" aria-hidden="true">
+    <img class="login-logo" src="img/logo.png" alt="">
+    <div class="login-mensaje">
+      <h1>Punto de venta de Gorditas Cuquis</h1>
+      <p>Órdenes, mesas, seguimiento de pedidos y cobro en un solo lugar.</p>
+    </div>
+    <p class="login-pie">Villa Unión, Durango</p>
+  </section>
+
+  <section class="login-formulario">
+    <form class="login-tarjeta" id="formLogin" novalidate>
+      <img class="login-logo-movil" src="img/logo.png" alt="Gorditas Cuquis">
+      <h2>Iniciar sesión</h2>
+      <p>Entra con tu número de empleado.</p>
+
+      <div class="campo">
+        <label class="campo-etiqueta" for="numero">Número de empleado</label>
+        <input class="entrada" type="text" id="numero" inputmode="numeric" autocomplete="username" autofocus>
       </div>
 
-      <div class="login-form">
-        <label>Número de empleado</label>
-        <input type="text" id="numero" placeholder="Ej. 1001">
-
-        <label>Contraseña</label>
-        <input type="password" id="password" placeholder="Ingresa tu contraseña">
-
-        <button id="btnLogin" class="btn-primary login-btn">Entrar</button>
+      <div class="campo">
+        <label class="campo-etiqueta" for="password">Contraseña</label>
+        <input class="entrada" type="password" id="password" autocomplete="current-password">
       </div>
-    </section>
-  </main>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
-  <script src="js/core/conexion.js"></script>
-  <script src="js/core/datos.js"></script>
-  <script src="js/pantallas/index.js"></script>
+      <p class="campo-error oculto" id="loginError" role="alert"></p>
+
+      <button type="submit" id="btnLogin" class="btn btn-primario btn-lg btn-bloque">Entrar</button>
+    </form>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
+<script src="js/core/conexion.js?v=2026-12-12"></script>
+<script src="js/core/ui.js?v=2026-12-12"></script>
+<script src="js/core/datos.js?v=2026-12-12"></script>
+<script src="js/pantallas/index.js?v=2026-12-12"></script>
 </body>
 </html>

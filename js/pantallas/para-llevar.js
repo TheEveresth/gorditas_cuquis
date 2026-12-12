@@ -1,3 +1,6 @@
+// Abre una cuenta para llevar vacía y manda al cobro, donde se captura.
+// El botón queda bloqueado mientras se crea: un doble clic abría dos cuentas.
+
 async function crearPedidoParaLlevar() {
   const data = await datos.crearOrden({
     mesa_id: null,
@@ -17,3 +20,5 @@ async function crearPedidoParaLlevar() {
 
   window.location.href = "pos.html";
 }
+
+document.getElementById("btnCrear").addEventListener("click", e => ui.ocupado(e.currentTarget, crearPedidoParaLlevar));

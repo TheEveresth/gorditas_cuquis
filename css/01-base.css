@@ -1,47 +1,518 @@
-/* Base: variables de marca, reset y barra superior.
-   Se carga primero en todas las pantallas. */
+/* Base: tokens del Design System, reset, tipografía y el armazón de la
+   aplicación (barra lateral y barra superior). Se carga primero en todas las
+   pantallas. Ningún color ni medida se escribe fuera de estos tokens: una
+   pantalla usa var(--...). Guía: .docs/001_arquitectura/design-system.md */
 
 :root {
-  --rojo-terracota: #A63D40;
-  --naranja-quemado: #D98324;
-  --amarillo-ocre: #E9B44C;
-  --verde-oliva: #58641D;
-  --cafe-madera: #3E2723;
-  --crema-pergamino: #F5E9D4;
+  /* Marca */
+  --color-sidebar: #30231F;
+  --color-sidebar-hover: #44342F;
+  --color-sidebar-activo: #523E37;
+  --color-sidebar-texto: #EFE6E1;
+  --color-sidebar-tenue: #B9AAA3;
+  --color-marca: #D97724;
+  --color-marca-suave: #FFF0E0;
+  --color-marca-borde: #F1C08F;
+  --color-accion: #B45309;          /* botón principal con texto blanco (5.0:1) */
+  --color-accion-hover: #92400E;
 
-  --texto: #2b211e;
-  --blanco-calido: #fffaf1;
-  --borde: #e2d2b8;
+  /* Superficies y texto */
+  --color-fondo: #F7F8FA;
+  --color-superficie: #FFFFFF;
+  --color-superficie-2: #F2F4F7;
+  --color-texto: #252A34;
+  --color-texto-2: #5D6679;         /* secundario, 5.6:1 sobre blanco */
+  --color-texto-3: #7C8596;         /* solo placeholders y ayudas */
+  --color-borde: #E2E5E9;
+  --color-borde-fuerte: #CBD1D9;
+
+  /* Estados: el color nunca va solo, siempre con texto o icono */
+  --color-exito: #16865B;
+  --color-exito-hover: #0F6B48;
+  --color-exito-suave: #E6F4ED;
+  --color-exito-texto: #0F6B48;
+  --color-aviso: #D99A17;
+  --color-aviso-suave: #FDF3DE;
+  --color-aviso-texto: #7A4F00;
+  --color-info: #3478CD;
+  --color-info-suave: #E8F1FB;
+  --color-info-texto: #1F5BA6;
+  --color-peligro: #C83F49;
+  --color-peligro-hover: #A8313A;
+  --color-peligro-suave: #FBEBEC;
+  --color-peligro-texto: #A8313A;
+
+  /* Espaciado: escala de 4 */
+  --esp-1: 4px;
+  --esp-2: 8px;
+  --esp-3: 12px;
+  --esp-4: 16px;
+  --esp-5: 24px;
+  --esp-6: 32px;
+
+  /* Radios y sombras */
+  --radio-sm: 6px;
+  --radio: 8px;
+  --radio-lg: 10px;
+  --radio-xl: 12px;
+  --sombra-1: 0 1px 2px rgba(16, 24, 40, 0.06);
+  --sombra-2: 0 4px 14px rgba(16, 24, 40, 0.08);
+  --sombra-3: 0 16px 40px rgba(16, 24, 40, 0.22);
+  --foco: 0 0 0 3px rgba(217, 119, 36, 0.4);
+
+  /* Tipografía: Inter si está instalada; si no, la del sistema */
+  --fuente: Inter, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --fuente-mono: ui-monospace, Consolas, "Courier New", monospace;
+  --texto-xs: 12px;
+  --texto-sm: 13px;
+  --texto-base: 14px;
+  --texto-md: 16px;
+  --texto-lg: 18px;
+  --texto-xl: 22px;
+  --texto-2xl: 26px;
+  --texto-kpi: 28px;
+
+  /* Controles */
+  --control-alto: 44px;
+  --control-alto-sm: 36px;
+  --control-alto-lg: 52px;
+
+  /* Armazón */
+  --sidebar-ancho: 232px;
+  --sidebar-plegada: 68px;
+  --topbar-alto: 60px;
 }
 
 * {
   box-sizing: border-box;
 }
 
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
 body {
   margin: 0;
-  font-family: Arial, sans-serif;
-  background: var(--crema-pergamino);
-  color: var(--texto);
+  font-family: var(--fuente);
+  font-size: var(--texto-base);
+  line-height: 1.45;
+  background: var(--color-fondo);
+  color: var(--color-texto);
+  -webkit-font-smoothing: antialiased;
 }
 
-.topbar {
-  height: 80px;
-  background: var(--cafe-madera);
-  color: var(--crema-pergamino);
+h1, h2, h3, h4 {
+  margin: 0;
+  line-height: 1.25;
+  color: var(--color-texto);
+}
+
+h1 { font-size: var(--texto-2xl); font-weight: 700; }
+h2 { font-size: var(--texto-lg); font-weight: 650; }
+h3 { font-size: var(--texto-md); font-weight: 650; }
+
+p {
+  margin: 0;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+img,
+svg {
+  display: block;
+}
+
+:focus-visible {
+  outline: none;
+  box-shadow: var(--foco);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.icono {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.icono-sm {
+  width: 16px;
+  height: 16px;
+}
+
+.importe {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ============================================================
+   ARMAZÓN (AppShell): barra lateral + columna principal
+   El marcado lo pinta js/core/shell.js.
+   ============================================================ */
+
+.app-shell {
+  display: grid;
+  grid-template-columns: var(--sidebar-ancho) minmax(0, 1fr);
+  height: 100vh;
+  height: 100dvh;
+}
+
+.app-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.nav-plegada .app-shell {
+  grid-template-columns: var(--sidebar-plegada) minmax(0, 1fr);
+}
+
+/* Barra lateral */
+.sidebar {
+  background: var(--color-sidebar);
+  color: var(--color-sidebar-texto);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.sidebar-marca {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 0 28px;
-  border-bottom: 4px solid var(--naranja-quemado);
+  gap: var(--esp-3);
+  padding: var(--esp-4) var(--esp-4) var(--esp-3);
+  min-height: var(--topbar-alto);
+  text-decoration: none;
+  color: inherit;
 }
 
-.topbar h1 {
-  margin: 0;
-  font-size: 24px;
+.sidebar-logo {
+  width: 150px;
+  height: auto;
 }
 
-.topbar p {
-  margin: 4px 0 0;
-  color: #ead9bd;
+.sidebar-monograma {
+  display: none;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radio);
+  background: var(--color-marca);
+  color: #fff;
+  font-weight: 800;
+  font-size: var(--texto-lg);
+  place-items: center;
+}
+
+.sidebar-nav {
+  flex: 1;
+  padding: var(--esp-2) var(--esp-3);
+}
+
+.sidebar-grupo {
+  margin: var(--esp-4) var(--esp-2) var(--esp-1);
+  font-size: var(--texto-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-sidebar-tenue);
+}
+
+.sidebar-enlace {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+  min-height: var(--control-alto);
+  padding: 0 var(--esp-3);
+  margin-bottom: 2px;
+  border-radius: var(--radio);
+  color: var(--color-sidebar-texto);
+  text-decoration: none;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.sidebar-enlace:hover {
+  background: var(--color-sidebar-hover);
+}
+
+.sidebar-enlace[aria-current="page"] {
+  background: var(--color-sidebar-activo);
+  color: #fff;
+  box-shadow: inset 3px 0 0 var(--color-marca);
+}
+
+.sidebar-enlace[aria-current="page"] .icono {
+  color: var(--color-marca);
+}
+
+.sidebar-pie {
+  padding: var(--esp-3);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.sidebar-empleado {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+  padding: var(--esp-2);
+  margin-bottom: var(--esp-1);
+  min-width: 0;
+}
+
+.sidebar-avatar {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--color-sidebar-activo);
+  color: var(--color-sidebar-texto);
+  display: grid;
+  place-items: center;
+  font-size: var(--texto-sm);
+  font-weight: 700;
+}
+
+.sidebar-empleado-datos {
+  min-width: 0;
+}
+
+.sidebar-empleado-datos strong,
+.sidebar-empleado-datos span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidebar-empleado-datos strong {
+  font-size: var(--texto-sm);
+  color: #fff;
+}
+
+.sidebar-empleado-datos span {
+  font-size: var(--texto-xs);
+  color: var(--color-sidebar-tenue);
+}
+
+.sidebar-salir {
+  width: 100%;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+/* Plegada: solo iconos, el texto queda para el lector de pantalla */
+.nav-plegada .sidebar-logo,
+.nav-plegada .sidebar-grupo,
+.nav-plegada .sidebar-texto,
+.nav-plegada .sidebar-empleado-datos {
+  display: none;
+}
+
+.nav-plegada .sidebar-monograma {
+  display: grid;
+}
+
+.nav-plegada .sidebar-marca,
+.nav-plegada .sidebar-empleado {
+  justify-content: center;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.nav-plegada .sidebar-nav {
+  padding: var(--esp-2);
+}
+
+.nav-plegada .sidebar-enlace {
+  justify-content: center;
+  padding: 0;
+}
+
+.nav-plegada .sidebar-grupo + .sidebar-enlace,
+.nav-plegada .sidebar-nav > .sidebar-enlace:first-child {
+  margin-top: var(--esp-3);
+}
+
+/* Barra superior */
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+  min-height: var(--topbar-alto);
+  padding: var(--esp-2) var(--esp-5) var(--esp-2) var(--esp-3);
+  background: var(--color-superficie);
+  border-bottom: 1px solid var(--color-borde);
+  flex: none;
+}
+
+.topbar-titulo {
+  flex: 1;
+  min-width: 0;
+}
+
+.topbar-titulo h1 {
+  font-size: var(--texto-lg);
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.topbar-titulo p {
+  font-size: var(--texto-sm);
+  color: var(--color-texto-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.topbar-acciones {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+/* Barra estrecha: los botones con icono se quedan solo con el icono; el texto
+   sigue ahí para el lector de pantalla. */
+@media (max-width: 1240px) {
+  .topbar-acciones .btn > span + span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+
+  .topbar-acciones .btn:has(> span + span) {
+    padding: 0 var(--esp-3);
+  }
+}
+
+.topbar-empleado {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  padding-left: var(--esp-3);
+  margin-left: var(--esp-1);
+  border-left: 1px solid var(--color-borde);
+  color: var(--color-texto-2);
+  font-size: var(--texto-sm);
+  white-space: nowrap;
+}
+
+/* Contenido de la página: es lo único que se desplaza */
+.page {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--esp-5);
+}
+
+.page-ancho {
+  max-width: 1280px;
+  margin: 0 auto;
+}
+
+.drawer-fondo {
+  display: none;
+}
+
+/* Tablet vertical y móvil: la barra lateral es un cajón */
+@media (max-width: 860px) {
+  .app-shell,
+  .nav-plegada .app-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: min(280px, 84vw);
+    z-index: 900;
+    transform: translateX(-100%);
+    transition: transform 0.2s ease;
+  }
+
+  .drawer-abierto .sidebar {
+    transform: none;
+    box-shadow: var(--sombra-3);
+  }
+
+  .drawer-abierto .drawer-fondo {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 899;
+    background: rgba(20, 16, 14, 0.45);
+  }
+
+  /* En el cajón siempre se ve completa, aunque el escritorio la tenga plegada */
+  .nav-plegada .sidebar-logo,
+  .nav-plegada .sidebar-grupo,
+  .nav-plegada .sidebar-texto,
+  .nav-plegada .sidebar-empleado-datos {
+    display: revert;
+  }
+
+  .nav-plegada .sidebar-monograma {
+    display: none;
+  }
+
+  .nav-plegada .sidebar-enlace {
+    justify-content: flex-start;
+    padding: 0 var(--esp-3);
+  }
+
+  .nav-plegada .sidebar-marca,
+  .nav-plegada .sidebar-empleado {
+    justify-content: flex-start;
+    padding-left: var(--esp-4);
+  }
+
+  .topbar {
+    padding-right: var(--esp-3);
+  }
+
+  .topbar-empleado {
+    display: none;
+  }
+
+  .page {
+    padding: var(--esp-4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none;
+    animation: none;
+  }
 }

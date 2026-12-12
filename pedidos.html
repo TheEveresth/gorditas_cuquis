@@ -2,53 +2,79 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Pedidos | Gorditas Cuquis</title>
-  <link rel="icon" type="image/x-icon" href="favicon.png">
-  <link rel="stylesheet" href="css/01-base.css">
-  <link rel="stylesheet" href="css/02-componentes.css">
-  <link rel="stylesheet" href="css/03-pantallas.css">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="stylesheet" href="css/01-base.css?v=2026-12-12">
+  <link rel="stylesheet" href="css/02-componentes.css?v=2026-12-12">
+  <link rel="stylesheet" href="css/03-pantallas.css?v=2026-12-12">
 </head>
-<body>
+<body data-pantalla="pedidos">
 
-<header class="topbar">
-  <div>
-    <h1>Gorditas Cuquis</h1>
-    <p>Cola de cocina</p>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar" aria-label="Navegación principal"></aside>
+  <div class="drawer-fondo" id="drawerFondo"></div>
+
+  <div class="app-main">
+    <header class="topbar" id="topbar">
+      <div class="topbar-titulo">
+        <h1>Seguimiento de pedidos</h1>
+        <p>Órdenes abiertas de mesa y para llevar, en orden de llegada</p>
+      </div>
+      <div class="topbar-acciones">
+        <button type="button" class="btn btn-contorno" id="btnActualizar">
+          <span data-icono="recargar"></span><span>Actualizar</span>
+        </button>
+        <a class="btn btn-primario" href="tomar-orden.html">
+          <span data-icono="mas"></span><span>Nueva orden</span>
+        </a>
+      </div>
+    </header>
+
+    <main class="page page-seguimiento">
+      <div class="seguimiento-barra">
+        <label class="buscador">
+          <span class="sr-only">Buscar orden</span>
+          <span data-icono="buscar"></span>
+          <input type="search" id="buscadorPedidos" class="entrada" placeholder="Buscar por nombre, teléfono, mesa o número…" autocomplete="off">
+        </label>
+        <span class="texto-sm texto-tenue" id="actualizado" aria-live="polite"></span>
+      </div>
+
+      <div class="tablero">
+        <section class="columna" aria-labelledby="tituloPorPreparar">
+          <header class="columna-cabecera">
+            <h2 class="seccion-titulo" id="tituloPorPreparar"><span data-icono="fuego"></span>Por preparar</h2>
+            <span class="insignia insignia-info" id="cuentaPorPreparar">0</span>
+          </header>
+          <div class="columna-cuerpo" id="cocinaPorPreparar">
+            <div class="estado-cargando" role="status">Cargando…</div>
+          </div>
+        </section>
+
+        <section class="columna" aria-labelledby="tituloListos">
+          <header class="columna-cabecera">
+            <h2 class="seccion-titulo" id="tituloListos"><span data-icono="check"></span>Listas para entregar</h2>
+            <span class="insignia insignia-exito" id="cuentaListos">0</span>
+          </header>
+          <div class="columna-cuerpo" id="cocinaListos">
+            <div class="estado-cargando" role="status">Cargando…</div>
+          </div>
+        </section>
+      </div>
+    </main>
   </div>
-
-  <button class="btn-secondary" onclick="window.location.href='dashboard.html'">
-    Volver
-  </button>
-</header>
-
-<main class="dashboard">
-  <section class="welcome-card">
-    <h2>Cola de cocina</h2>
-    <p>Órdenes abiertas de mesa y para llevar, en orden de llegada.</p>
-  </section>
-
-  <section class="welcome-card">
-    <label>Buscar orden</label>
-    <input
-      type="text"
-      id="buscadorPedidos"
-      placeholder="Buscar por nombre, teléfono, mesa o número..."
-      class="input-full"
-    >
-  </section>
-
-  <h2>Por preparar</h2>
-  <section class="dashboard-grid" id="cocinaPorPreparar"></section>
-
-  <h2>Listas para entregar</h2>
-  <section class="dashboard-grid" id="cocinaListos"></section>
-</main>
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
-<script src="js/core/conexion.js"></script>
-<script src="js/core/datos.js"></script>
-<script src="js/core/sesion.js"></script>
-<script src="js/pantallas/pedidos.js"></script>
+<script src="js/core/conexion.js?v=2026-12-12"></script>
+<script src="js/core/ui.js?v=2026-12-12"></script>
+<script src="js/core/datos.js?v=2026-12-12"></script>
+<script src="js/core/orden.js?v=2026-12-12"></script>
+<script src="js/core/comanda.js?v=2026-12-12"></script>
+<script src="js/core/sesion.js?v=2026-12-12"></script>
+<script src="js/core/shell.js?v=2026-12-12"></script>
+<script src="js/pantallas/pedidos.js?v=2026-12-12"></script>
 
 </body>
 </html>

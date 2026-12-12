@@ -1,394 +1,816 @@
-/* Reglas de una sola pantalla: layout del POS, login, dashboard,
-   modales y cuenta por paquetes. Se carga al final: aqui viven los
-   ajustes que deben ganarle a 02-componentes.css. */
+/* Reglas de una sola pantalla. Se carga al final: aquí viven los ajustes
+   que deben ganarle a 02-componentes.css (por orden, no con !important).
+   Solo usa los tokens de 01-base.css. */
 
-.pos-layout {
+/* ============================================================
+   LOGIN (index.html)
+   ============================================================ */
+
+.login {
+  min-height: 100vh;
+  min-height: 100dvh;
   display: grid;
-  grid-template-columns: 1fr 420px;
-  gap: 20px;
-  padding: 20px;
-  height: calc(100vh - 80px);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  background: var(--color-superficie);
 }
 
-/* Botón "Mostrar/Ocultar productos" de pos.html: encoge la columna de
-   productos para dejarle toda la pantalla a la cuenta. */
-.pos-layout.productos-ocultos {
-  grid-template-columns: 54px 1fr;
+.login-marca {
+  background: var(--color-sidebar);
+  color: var(--color-sidebar-texto);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: var(--esp-6) 48px;
 }
 
-.pos-layout.productos-ocultos .productos-panel {
-  padding: 16px 6px;
+.login-logo {
+  width: min(320px, 70%);
+  height: auto;
+}
+
+.login-mensaje h1 {
+  color: #fff;
+  font-size: 30px;
+  max-width: 440px;
+}
+
+.login-mensaje p {
+  margin-top: var(--esp-3);
+  color: var(--color-sidebar-tenue);
+  max-width: 420px;
+  font-size: var(--texto-md);
+}
+
+.login-pie {
+  font-size: var(--texto-sm);
+  color: var(--color-sidebar-tenue);
+}
+
+.login-formulario {
+  display: grid;
+  place-items: center;
+  padding: var(--esp-6) var(--esp-5);
+}
+
+.login-tarjeta {
+  width: min(380px, 100%);
+  display: grid;
+  gap: var(--esp-4);
+}
+
+.login-tarjeta h2 {
+  font-size: var(--texto-2xl);
+}
+
+.login-tarjeta > p {
+  color: var(--color-texto-2);
+  margin-top: calc(var(--esp-3) * -1);
+}
+
+.login-logo-movil {
+  display: none;
+  width: 180px;
+  height: auto;
+}
+
+@media (max-width: 860px) {
+  .login {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .login-marca {
+    display: none;
+  }
+
+  .login-logo-movil {
+    display: block;
+  }
+}
+
+/* ============================================================
+   PANEL PRINCIPAL (dashboard.html)
+   ============================================================ */
+
+.accesos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: var(--esp-3);
+  margin: var(--esp-5) 0;
+}
+
+.acceso {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+  min-height: 72px;
+  padding: var(--esp-3) var(--esp-4);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-lg);
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  text-decoration: none;
+  box-shadow: var(--sombra-1);
+}
+
+.acceso:hover {
+  border-color: var(--color-marca-borde);
+  box-shadow: var(--sombra-2);
+}
+
+.acceso-icono {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: var(--radio);
+  display: grid;
+  place-items: center;
+  background: var(--color-superficie-2);
+  color: var(--color-texto);
+}
+
+.acceso-principal {
+  background: var(--color-accion);
+  border-color: var(--color-accion);
+  color: #fff;
+}
+
+.acceso-principal:hover {
+  background: var(--color-accion-hover);
+  border-color: var(--color-accion-hover);
+}
+
+.acceso-principal .acceso-icono {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+
+.acceso strong {
+  display: block;
+  font-size: var(--texto-md);
+}
+
+.acceso span {
+  font-size: var(--texto-sm);
+  opacity: 0.8;
+}
+
+.dashboard-columnas {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: var(--esp-4);
+  align-items: start;
+}
+
+.metodos-lista {
+  display: grid;
+  gap: var(--esp-3);
+}
+
+.metodo-fila {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--esp-3);
+}
+
+.metodo-barra {
+  grid-column: 2 / 3;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--color-superficie-2);
   overflow: hidden;
 }
 
-.pos-layout.productos-ocultos .productos-panel > *:not(.panel-header) {
-  display: none;
+.metodo-barra span {
+  display: block;
+  height: 100%;
+  background: var(--color-marca);
 }
 
-.pos-layout.productos-ocultos .productos-panel .panel-header {
-  margin: 0;
-  justify-content: center;
+@media (max-width: 1100px) {
+  .dashboard-columnas {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
-.pos-layout.productos-ocultos .productos-panel .panel-header-acciones {
-  display: none;
-}
+/* ============================================================
+   MESAS (mesas.html)
+   ============================================================ */
 
-.pos-layout.productos-ocultos .productos-panel .panel-header h2 {
-  writing-mode: vertical-rl;
-  white-space: nowrap;
-  font-size: 15px;
-  margin: 0;
-}
-
-/* Estilos de login */
-.login-body {
-  min-height: 100vh;
+.mesas-rejilla {
   display: grid;
-  place-items: center;
-  background:
-    radial-gradient(circle at top, rgba(233, 180, 76, 0.35), transparent 35%),
-    var(--crema-pergamino);
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--esp-4);
 }
 
-.login-container {
-  width: 100%;
+.mesa {
+  display: grid;
+  gap: var(--esp-3);
+  padding: var(--esp-4);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-lg);
+  background: var(--color-superficie);
+  box-shadow: var(--sombra-1);
+  text-align: left;
+  cursor: pointer;
+  border-top: 4px solid var(--color-borde-fuerte);
+}
+
+.mesa:hover {
+  box-shadow: var(--sombra-2);
+}
+
+.mesa.ocupada {
+  border-top-color: var(--color-marca);
+}
+
+.mesa-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-2);
+}
+
+.mesa-numero {
+  font-size: var(--texto-xl);
+  font-weight: 800;
+}
+
+.mesa-numero small {
+  display: block;
+  font-size: var(--texto-xs);
+  font-weight: 600;
+  color: var(--color-texto-2);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.mesa-datos {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--esp-2);
+  font-size: var(--texto-sm);
+  color: var(--color-texto-2);
+}
+
+.mesa-datos strong {
+  font-size: var(--texto-lg);
+  color: var(--color-texto);
+  font-variant-numeric: tabular-nums;
+}
+
+.mesa-accion {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-1);
+  font-size: var(--texto-sm);
+  font-weight: 600;
+  color: var(--color-accion);
+}
+
+.resumen-mesas {
+  display: flex;
+  gap: var(--esp-2);
+  flex-wrap: wrap;
+}
+
+/* ============================================================
+   CUENTAS DE UNA MESA (cuentas.html)
+   ============================================================ */
+
+.barra-herramientas {
+  display: flex;
+  gap: var(--esp-3);
+  align-items: center;
+  flex-wrap: wrap;
+  padding: var(--esp-3) var(--esp-4);
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.barra-herramientas .buscador {
+  flex: 1;
+  min-width: 220px;
   max-width: 420px;
-  padding: 20px;
 }
 
-.login-card {
-  background: var(--blanco-calido);
-  border: 1px solid var(--borde);
-  border-radius: 24px;
-  padding: 32px;
-  box-shadow: 0 18px 40px rgba(62, 39, 35, 0.22);
-}
-
-.login-brand {
-  text-align: center;
-  margin-bottom: 28px;
-}
-
-.login-brand h1 {
-  margin: 0;
-  color: var(--cafe-madera);
-  font-size: 32px;
-}
-
-.login-brand p {
-  margin: 8px 0 0;
-  color: #7a5a50;
-}
-
-.login-form {
-  display: grid;
-  gap: 10px;
-}
-
-.login-form label {
-  font-weight: bold;
-  color: var(--cafe-madera);
-}
-
-.login-form input {
-  height: 46px;
-  border-radius: 12px;
-  border: 1px solid var(--borde);
-  padding: 0 14px;
-  font-size: 16px;
-  background: #fffaf1;
-}
-
-.login-form input:focus {
-  outline: 2px solid var(--amarillo-ocre);
-  border-color: var(--naranja-quemado);
-}
-
-.login-btn {
-  margin-top: 12px;
-  height: 48px;
-  font-size: 17px;
-}
-
-/*Estilos de dashboard*/
-.dashboard {
-  padding: 24px;
-}
-
-.welcome-card {
-  background: var(--blanco-calido);
-  border: 1px solid var(--borde);
-  border-radius: 20px;
-  padding: 24px;
-  margin-bottom: 20px;
-  box-shadow: 0 8px 24px rgba(62, 39, 35, 0.12);
-}
-
-.welcome-card h2 {
-  margin: 0 0 8px;
-  color: var(--cafe-madera);
-}
-
-.dashboard-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 16px;
-}
-
-.metric-card {
-  background: var(--blanco-calido);
-  border: 1px solid var(--borde);
-  border-radius: 18px;
-  padding: 20px;
-  box-shadow: 0 8px 24px rgba(62, 39, 35, 0.12);
-}
-
-.metric-card span {
+.cliente-celda strong {
   display: block;
-  color: #7a5a50;
-  margin-bottom: 10px;
 }
 
-.metric-card strong {
-  color: var(--cafe-madera);
-  font-size: 30px;
+.notas-celda {
+  max-width: 280px;
+  color: var(--color-texto-2);
+  font-size: var(--texto-sm);
 }
 
-.quick-actions {
-  margin-top: 20px;
+/* ============================================================
+   SEGUIMIENTO DE PEDIDOS (pedidos.html)
+   ============================================================ */
+
+.page-seguimiento {
   display: flex;
-  gap: 12px;
+  flex-direction: column;
+  gap: var(--esp-4);
 }
 
-.input-full {
-  width: 100%;
-  height: 46px;
-  border-radius: 12px;
-  border: 1px solid var(--borde);
-  padding: 0 14px;
-  font-size: 16px;
-  background: #fffaf1;
-  color: var(--texto);
-}
-
-.input-full:focus {
-  outline: 2px solid var(--amarillo-ocre);
-  border-color: var(--naranja-quemado);
-}
-.categorias-bar {
+.seguimiento-barra {
   display: flex;
-  gap: 8px;
+  gap: var(--esp-3);
+  align-items: center;
   flex-wrap: wrap;
-  margin-bottom: 16px;
 }
 
-.textarea-input {
-  min-height: 60px;
-  max-height: 90px;
-  padding-top: 12px;
-  resize: vertical;
+.seguimiento-barra .buscador {
+  flex: 1;
+  min-width: 240px;
+  max-width: 460px;
 }
 
-.modal-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(62, 39, 35, 0.55);
+.tablero {
   display: grid;
-  place-items: center;
-  z-index: 1000;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--esp-4);
+  flex: 1;
+  min-height: 0;
 }
 
-.modal-card {
-  width: min(420px, 92vw);
-  background: var(--blanco-calido);
-  border-radius: 20px;
-  padding: 24px;
-  border: 1px solid var(--borde);
-  box-shadow: 0 18px 40px rgba(62, 39, 35, 0.35);
+.columna {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--color-superficie-2);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-lg);
 }
 
-.modal-card h2 {
-  margin-top: 0;
-  color: var(--cafe-madera);
+.columna-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-2);
+  padding: var(--esp-3) var(--esp-4);
+  border-bottom: 1px solid var(--color-borde);
 }
 
-.carrito-panel label {
-  margin-top: 8px;
-  font-weight: bold;
-  color: var(--cafe-madera);
-}
-
-.carrito-panel .input-full,
-.carrito-panel select,
-.carrito-panel textarea {
-  margin-bottom: 10px;
-}
-
-.carrito-lista {
-  min-height: 170px;
-  max-height: 260px;
+.columna-cuerpo {
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
-}
-
-.carrito-item {
-  display: block;
-}
-
-.tomador-form {
+  padding: var(--esp-3);
   display: grid;
-  gap: 8px;
+  gap: var(--esp-3);
+  align-content: start;
 }
 
-.tomador-form label {
-  margin-top: 4px;
+.pedido {
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-lg);
+  box-shadow: var(--sombra-1);
+  display: grid;
 }
 
-.paquetes-header {
+.pedido-cabecera {
   display: flex;
+  align-items: flex-start;
   justify-content: space-between;
-  align-items: center;
-  gap: 12px;
+  gap: var(--esp-2);
+  padding: var(--esp-3) var(--esp-4) var(--esp-2);
 }
 
-.paquetes-header h3 {
+.pedido-cabecera h3 {
+  font-size: var(--texto-md);
+}
+
+.pedido-meta {
+  display: flex;
+  gap: var(--esp-2);
+  align-items: center;
+  flex-wrap: wrap;
+  font-size: var(--texto-sm);
+  color: var(--color-texto-2);
+  margin-top: 2px;
+}
+
+.pedido-estado {
+  display: grid;
+  justify-items: end;
+  gap: var(--esp-1);
+}
+
+.pedido-hora {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.pedido-folio {
+  font-family: var(--fuente-mono);
+  font-size: var(--texto-xs);
+  color: var(--color-texto-2);
+}
+
+.pedido-items {
   margin: 0;
-  color: var(--cafe-madera);
-}
-
-.cliente-box {
-  background: #fff4dc;
-  border: 1px solid var(--borde);
-  border-radius: 14px;
-  padding: 12px;
-  margin-bottom: 12px;
-}
-
-.cliente-box h3 {
-  margin: 0 0 8px;
-  color: var(--cafe-madera);
-}
-
-.cliente-box p {
-  margin: 4px 0;
-}
-
-.paquete-box {
-  border: 1px solid var(--borde);
-  border-radius: 14px;
-  padding: 12px;
-  margin-bottom: 14px;
-  background: #fffaf1;
-}
-
-.paquete-title {
-  display: flex;
-  justify-content: space-between;
-  font-weight: bold;
-  color: var(--cafe-madera);
-  margin-bottom: 10px;
-}
-
-.item-pago {
+  padding: var(--esp-2) var(--esp-4);
+  list-style: none;
   display: grid;
-  grid-template-columns: 32px 1fr auto;
+  gap: var(--esp-2);
+  border-top: 1px solid var(--color-borde);
+}
+
+.pedido-items li {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: var(--esp-2);
+  font-size: var(--texto-sm);
+}
+
+.pedido-cantidad {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.pedido-producto {
+  font-weight: 600;
+}
+
+.pedido-mods {
+  display: block;
+  color: var(--color-texto-2);
+}
+
+.pedido-notas {
+  display: grid;
+  gap: var(--esp-1);
+  padding: 0 var(--esp-4) var(--esp-2);
+}
+
+.pedido-pie {
+  display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px;
-  border-top: 1px solid var(--borde);
+  justify-content: space-between;
+  gap: var(--esp-2);
+  flex-wrap: wrap;
+  padding: var(--esp-2) var(--esp-3) var(--esp-3) var(--esp-4);
+  border-top: 1px solid var(--color-borde);
 }
 
-.item-pago.pagado {
-  opacity: 0.55;
-  text-decoration: line-through;
+.pedido-acciones {
+  display: flex;
+  gap: var(--esp-2);
+  flex-wrap: wrap;
 }
 
-.item-pago input[type="checkbox"] {
-  transform: scale(1.25);
+@media (max-width: 860px) {
+  .tablero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .page-seguimiento {
+    display: block;
+  }
+
+  .columna {
+    margin-bottom: var(--esp-4);
+  }
 }
 
-/* Panel de la gordita, de tomar-orden y pos (plan 013). Lo monta
-   js/core/gordita.js. Se oculta con clase y no con `style`, para que la hoja
-   pueda mostrarlo. */
-.modal-overlay.oculto,
-.gordita-combinar.oculto,
-.gordita-bloque.oculto {
+/* ============================================================
+   PUNTO DE VENTA: captura (tomar-orden.html) y cobro (pos.html)
+   ============================================================ */
+
+.page-pos {
+  overflow: hidden;
+  padding: var(--esp-3);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(340px, 38%, 600px);
+  gap: var(--esp-3);
+}
+
+.page-pos > .panel {
+  min-height: 0;
+}
+
+/* Cobro: "Ocultar productos" deja toda la pantalla a la cuenta */
+.page-pos.productos-ocultos {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.page-pos.productos-ocultos .panel-catalogo {
   display: none;
 }
 
-.gordita-bloque {
-  display: grid;
-  gap: 8px;
+.page-pos.productos-ocultos .panel-orden {
+  max-width: 760px;
+  width: 100%;
+  justify-self: center;
 }
 
-.gordita-card {
-  width: min(520px, 94vw);
-  max-height: 92vh;
+.panel-catalogo .panel-cabecera h2,
+.panel-orden .panel-cabecera h2 {
+  font-size: var(--texto-md);
+}
+
+.panel-orden {
+  overflow: hidden;
+}
+
+.orden-seccion {
+  padding: var(--esp-3) var(--esp-4);
+  border-bottom: 1px solid var(--color-borde);
+  display: grid;
+  gap: var(--esp-3);
+  flex: none;
+}
+
+.orden-cliente {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: var(--esp-3);
+}
+
+.orden-cliente .segmentado button {
+  white-space: nowrap;
+  padding: 0 var(--esp-2);
+}
+
+/* Columna de la orden angosta: el texto del tipo de pedido manda */
+@media (max-width: 1180px) {
+  .orden-cliente .segmentado .icono {
+    display: none;
+  }
+}
+
+.orden-extra {
+  border-radius: var(--radio);
+}
+
+.orden-extra summary {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  min-height: 36px;
+  cursor: pointer;
+  font-size: var(--texto-sm);
+  font-weight: 600;
+  color: var(--color-texto-2);
+  list-style: none;
+}
+
+.orden-extra summary::-webkit-details-marker {
+  display: none;
+}
+
+.orden-extra summary .flecha {
+  transition: transform 0.15s;
+}
+
+.orden-extra[open] summary .flecha {
+  transform: rotate(90deg);
+}
+
+.orden-extra-campos {
+  display: grid;
+  gap: var(--esp-3);
+  padding-top: var(--esp-2);
+}
+
+.orden-paquetes {
+  display: flex;
+  gap: var(--esp-2);
+  align-items: center;
+  padding: var(--esp-2) var(--esp-4);
+  border-bottom: 1px solid var(--color-borde);
+  flex: none;
+}
+
+.orden-paquetes .chips {
+  flex: 1;
+  min-width: 0;
+}
+
+.orden-lista {
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
+  padding: var(--esp-3);
+  background: var(--color-fondo);
+}
+
+.orden-pie {
   display: grid;
-  gap: 8px;
+  gap: var(--esp-3);
+  padding: var(--esp-3) var(--esp-4);
+  border-top: 1px solid var(--color-borde);
+  background: var(--color-superficie);
+  flex: none;
 }
 
-.gordita-card label {
-  font-weight: bold;
-  color: var(--cafe-madera);
+.orden-acciones {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--esp-2);
 }
 
-.gordita-opciones {
+/* Datos de la cuenta en el cobro */
+.cuenta-datos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--esp-1) var(--esp-4);
+  margin: 0;
+  font-size: var(--texto-sm);
+}
+
+.cuenta-datos:empty {
+  display: none;
+}
+
+.cuenta-datos div {
   display: flex;
+  gap: var(--esp-2);
+  align-items: baseline;
+  min-width: 0;
+}
+
+.cuenta-datos dt {
+  color: var(--color-texto-2);
+  flex: none;
+}
+
+.cuenta-datos dd {
+  margin: 0;
+  font-weight: 600;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.cuenta-titulo {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
   flex-wrap: wrap;
-  gap: 6px;
 }
 
-.gordita-opciones .btn-small.elegido {
-  background: var(--amarillo-ocre);
-  font-weight: bold;
+.pago {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--esp-2) var(--esp-3);
+  align-items: center;
 }
 
-#btnCombinar {
-  justify-self: start;
+.pago .segmentado {
+  grid-column: 1 / -1;
 }
 
-.gordita-combinar {
-  padding: 8px;
-  border: 1px dashed var(--borde);
-  border-radius: 10px;
-}
-
-.gordita-desglose {
-  margin-top: 6px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: #fff4dc;
-  border: 1px solid #dfc18e;
-}
-
-.gordita-desglose div {
+/* Etiqueta a la izquierda del valor: ahorra un renglón en pantallas bajas */
+.pago-linea {
   display: flex;
-  justify-content: space-between;
+  align-items: center;
+  gap: var(--esp-2);
+  min-width: 0;
 }
 
-.gordita-desglose .gordita-total {
-  margin-top: 6px;
-  padding-top: 6px;
-  border-top: 1px solid #dfc18e;
-  font-weight: bold;
-  color: var(--rojo-terracota);
+.pago-linea .entrada {
+  flex: 1;
+  min-width: 0;
 }
 
-.gordita-acciones {
-  margin-top: 8px;
+.pago-cambio strong {
+  flex: 1;
+  min-height: var(--control-alto);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 var(--esp-3);
+  border-radius: var(--radio);
+  background: var(--color-exito-suave);
+  color: var(--color-exito-texto);
+  font-size: var(--texto-lg);
+  font-variant-numeric: tabular-nums;
 }
 
-/* pos: lo que lleva el renglon, debajo del nombre (plan 013, paso 6) */
-.item-pago .item-detalle {
-  display: block;
-  font-size: 13px;
-  color: #6b5a4e;
+.total-principal .btn {
+  margin-left: var(--esp-1);
+  vertical-align: middle;
 }
 
-.carrito-item-detalle {
-  font-size: 13px;
-  color: #6b5a4e;
-  margin: -2px 0 4px;
+.renglon-cobro {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+}
+
+.renglon-cobro .renglon-detalle,
+.renglon-cobro .renglon-controles {
+  grid-column: 2 / -1;
+}
+
+/* Alternar catálogo / orden en pantallas angostas */
+.pos-alternar {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .page-pos {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .pos-alternar {
+    display: grid;
+  }
+
+  /* En angosto se alterna con .pos-alternar; ocultar el catálogo sobra */
+  .solo-ancho {
+    display: none;
+  }
+
+  .page-pos[data-vista="orden"] .panel-catalogo,
+  .page-pos[data-vista="catalogo"] .panel-orden {
+    display: none;
+  }
+
+  .page-pos.productos-ocultos .panel-orden {
+    max-width: none;
+  }
+}
+
+@media (max-width: 520px) {
+  .orden-cliente,
+  .cuenta-datos,
+  .pago {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Pantallas bajas (1366x768, 1024x768): menos aire para que el total y
+   las acciones quepan sin desplazar. */
+@media (max-height: 820px) {
+  .orden-seccion {
+    padding-top: var(--esp-2);
+    padding-bottom: var(--esp-2);
+    gap: var(--esp-2);
+  }
+
+  .orden-pie {
+    gap: var(--esp-2);
+    padding-top: var(--esp-2);
+    padding-bottom: var(--esp-2);
+  }
+
+  .total-principal strong {
+    font-size: var(--texto-xl);
+  }
+}
+
+/* ============================================================
+   PARA LLEVAR (para-llevar.html)
+   ============================================================ */
+
+.para-llevar {
+  max-width: 640px;
+}
+
+.para-llevar .tarjeta-cuerpo {
+  display: grid;
+  gap: var(--esp-4);
+}
+
+.para-llevar-acciones {
+  display: flex;
+  gap: var(--esp-2);
+  flex-wrap: wrap;
+}
+
+/* ============================================================
+   COMANDA: vista previa (js/core/comanda.js)
+   ============================================================ */
+
+.comanda-vista {
+  margin: 0;
+  padding: var(--esp-4) var(--esp-3);
+  background: #FFFEFB;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-sm);
+  box-shadow: var(--sombra-1);
+  font-family: var(--fuente-mono);
+  font-size: 12px;
+  line-height: 1.35;
+  white-space: pre;
+  overflow-x: auto;
+  max-height: 46vh;
+  justify-self: center;
+}
+
+.comanda-dialogo {
+  width: min(480px, 100%);
+}
+
+/* ============================================================
+   UTILIDAD: va al final para ganarle a cualquier display de arriba
+   ============================================================ */
+
+.oculto {
+  display: none;
 }

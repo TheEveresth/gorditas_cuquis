@@ -1,88 +1,95 @@
-const mesa = JSON.parse(localStorage.getItem("mesa"));
+// Cuentas abiertas de una mesa. Una mesa puede tener varias cuentas, cada una
+// se edita y se cobra por separado en pos.html.
+
+const mesa = JSON.parse(localStorage.getItem("mesa") || "null");
 
 let cuentas = [];
-
 
 if (!mesa) {
   window.location.href = "mesas.html";
 }
 
-document.getElementById("tituloMesa").innerText = `Mesa ${mesa.numero}`;
-document.getElementById("nombreMesa").innerText = `Mesa ${mesa.numero}`;
-
 const buscador = document.getElementById("buscadorCuentas");
 
-if (buscador) {
-  buscador.addEventListener("input", () => {
-    pintarCuentas();
-  });
-}
+document.getElementById("tituloMesa").innerText = `Mesa ${mesa?.numero ?? ""}`;
+
+buscador.addEventListener("input", pintarCuentas);
 
 async function cargarCuentas() {
   const data = await datos.cuentasAbiertasDeMesa(mesa.id);
 
-  if (!data) return;
+  if (!data) {
+    document.getElementById("cuentas").innerHTML = ui.vacio("No se pudieron cargar las cuentas", "Revisa la conexión y recarga la página.", "alerta");
+    return;
+  }
 
   cuentas = data;
   pintarCuentas();
 }
 
+// Suma de los renglones de la cuenta (lo pagado incluido), como antes.
+function totalDe(orden) {
+  return (orden.orden_items || []).reduce((sum, item) => sum + Number(item.cantidad) * Number(item.precio_unitario), 0);
+}
+
 function pintarCuentas() {
   const contenedor = document.getElementById("cuentas");
-  const textoBusqueda = buscador ? buscador.value.trim().toLowerCase() : "";
+  const textoBusqueda = buscador.value.trim().toLowerCase();
 
-  contenedor.innerHTML = "";
+  const total = cuentas.reduce((s, o) => s + totalDe(o), 0);
+  document.getElementById("resumenCuentas").innerText = cuentas.length === 0
+    ? "Sin cuentas abiertas"
+    : `${cuentas.length} cuenta${cuentas.length === 1 ? "" : "s"} abierta${cuentas.length === 1 ? "" : "s"} · ${ui.dinero(total)}`;
 
-  const cuentasFiltradas = cuentas.filter((orden, index) => {
-    const numeroOrden = String(index + 1);
-    const nombre = (orden.nombre_cliente || orden.referencia || "").toLowerCase();
+  // El número de orden es su posición en la mesa (1, 2, 3…), en orden de llegada.
+  const filtradas = cuentas
+    .map((orden, index) => ({ orden, numero: index + 1 }))
+    .filter(({ orden, numero }) => {
+      const nombre = (orden.nombre_cliente || orden.referencia || "").toLowerCase();
+      return String(numero).includes(textoBusqueda) || nombre.includes(textoBusqueda);
+    });
 
-    return (
-      numeroOrden.includes(textoBusqueda) ||
-      nombre.includes(textoBusqueda)
-    );
-  });
-
-  if (cuentasFiltradas.length === 0) {
+  if (filtradas.length === 0) {
     contenedor.innerHTML = cuentas.length === 0
-      ? "<p>Esta mesa no tiene cuentas abiertas.</p>"
-      : "<p>No hay cuentas que coincidan con la búsqueda.</p>";
+      ? ui.vacio("Esta mesa no tiene cuentas abiertas", "Usa «Nueva orden» para abrir una.", "mesa")
+      : ui.vacio("Sin resultados", "No hay cuentas que coincidan con la búsqueda.", "buscar");
     return;
   }
 
-  cuentasFiltradas.forEach((orden, index) => {
-    const totalReal = (orden.orden_items || []).reduce((sum, item) => {
-      return sum + Number(item.cantidad) * Number(item.precio_unitario);
-    }, 0);
+  const filas = filtradas.map(({ orden, numero }) => {
+    const nombreCliente = orden.nombre_cliente || orden.referencia || "Cliente sin nombre";
 
-    const nombreCliente =
-      orden.nombre_cliente ||
-      orden.referencia ||
-      "Cliente sin nombre";
+    return `
+      <tr>
+        <td><strong>${numero}</strong></td>
+        <td><span class="pedido-folio">#${ui.folio(orden.id)}</span></td>
+        <td class="cliente-celda"><strong>${ui.esc(nombreCliente)}</strong>
+          <span class="texto-sm texto-tenue">${ui.hora(orden.created_at)}</span></td>
+        <td class="notas-celda">${orden.notas ? ui.esc(orden.notas) : "—"}</td>
+        <td class="num"><strong class="importe">${ui.dinero(totalDe(orden))}</strong></td>
+        <td class="acciones-celda">
+          <button type="button" class="btn btn-primario btn-sm" data-orden="${orden.id}">
+            ${ui.icono("editar", "icono-sm")}Editar / Cobrar
+          </button>
+        </td>
+      </tr>`;
+  }).join("");
 
-    const card = document.createElement("article");
-    card.classList.add("metric-card");
-
-    card.innerHTML = `
-      <span>Orden ${index + 1}</span>
-      <strong>${nombreCliente}</strong>
-
-      <p>Total actual: <b>$${totalReal.toFixed(2)}</b></p>
-
-      ${
-        orden.notas
-          ? `<p><b>Notas:</b> ${orden.notas}</p>`
-          : ""
-      }
-
-      <button class="btn-primary" onclick="abrirCuenta('${orden.id}')">
-        Editar / Cobrar
-      </button>
-    `;
-
-    contenedor.appendChild(card);
-  });
+  contenedor.innerHTML = `
+    <div class="tabla-contenedor">
+      <table class="tabla">
+        <thead>
+          <tr><th>Orden</th><th>Folio</th><th>Cliente</th><th>Notas</th><th class="num">Total actual</th><th></th></tr>
+        </thead>
+        <tbody>${filas}</tbody>
+      </table>
+    </div>`;
 }
+
+document.getElementById("cuentas").addEventListener("click", e => {
+  const btn = e.target.closest("button[data-orden]");
+  if (btn) ui.ocupado(btn, () => abrirCuenta(btn.dataset.orden));
+});
 
 async function abrirCuenta(ordenId) {
   const data = await datos.ordenPorId(ordenId, "Error al abrir cuenta");
@@ -93,4 +100,4 @@ async function abrirCuenta(ordenId) {
   window.location.href = "pos.html";
 }
 
-cargarCuentas();
+if (mesa) cargarCuentas();

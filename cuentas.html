@@ -2,55 +2,61 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Cuentas | Gorditas Cuquis</title>
-  <link rel="icon" type="image/x-icon" href="favicon.png">
-  <link rel="stylesheet" href="css/01-base.css">
-  <link rel="stylesheet" href="css/02-componentes.css">
-  <link rel="stylesheet" href="css/03-pantallas.css">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="stylesheet" href="css/01-base.css?v=2026-12-12">
+  <link rel="stylesheet" href="css/02-componentes.css?v=2026-12-12">
+  <link rel="stylesheet" href="css/03-pantallas.css?v=2026-12-12">
 </head>
-<body>
+<body data-pantalla="cuentas">
 
-<header class="topbar">
-  <div>
-    <h1>Gorditas Cuquis</h1>
-    <p id="tituloMesa">Cuentas</p>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar" aria-label="Navegación principal"></aside>
+  <div class="drawer-fondo" id="drawerFondo"></div>
+
+  <div class="app-main">
+    <header class="topbar" id="topbar">
+      <a class="btn btn-fantasma btn-icono" href="mesas.html" aria-label="Volver a mesas">
+        <span data-icono="atras"></span>
+      </a>
+      <div class="topbar-titulo">
+        <h1 id="tituloMesa">Mesa</h1>
+        <p id="resumenCuentas">Cuentas abiertas</p>
+      </div>
+      <div class="topbar-acciones">
+        <a class="btn btn-primario" href="tomar-orden.html?origen=mesa">
+          <span data-icono="mas"></span><span>Nueva orden</span>
+        </a>
+      </div>
+    </header>
+
+    <main class="page">
+      <div class="page-ancho">
+        <section class="panel">
+          <div class="barra-herramientas">
+            <label class="buscador">
+              <span class="sr-only">Buscar cuenta</span>
+              <span data-icono="buscar"></span>
+              <input type="search" id="buscadorCuentas" class="entrada" placeholder="Buscar por nombre o número de orden…" autocomplete="off">
+            </label>
+          </div>
+          <div id="cuentas">
+            <div class="estado-cargando" role="status">Cargando cuentas…</div>
+          </div>
+        </section>
+      </div>
+    </main>
   </div>
-
-  <button class="btn-secondary" onclick="window.location.href='mesas.html'">
-    Volver a mesas
-  </button>
-</header>
-
-<main class="dashboard">
-  <section class="welcome-card">
-    <h2 id="nombreMesa">Mesa</h2>
-    <p>Busca una cuenta abierta o entra para editar/cobrar.</p>
-  </section>
-
-  <section class="quick-actions">
-    <button class="btn-primary" onclick="window.location.href='tomar-orden.html?origen=mesa'">
-      Tomar nueva orden
-    </button>
-  </section>
-
-  <section class="welcome-card">
-    <label>Buscar cuenta</label>
-    <input
-      type="text"
-      id="buscadorCuentas"
-      placeholder="Buscar por nombre o número de orden..."
-      class="input-full"
-    >
-  </section>
-
-  <section class="dashboard-grid" id="cuentas"></section>
-</main>
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
-<script src="js/core/conexion.js"></script>
-<script src="js/core/datos.js"></script>
-<script src="js/core/sesion.js"></script>
-<script src="js/pantallas/cuentas.js"></script>
+<script src="js/core/conexion.js?v=2026-12-12"></script>
+<script src="js/core/ui.js?v=2026-12-12"></script>
+<script src="js/core/datos.js?v=2026-12-12"></script>
+<script src="js/core/sesion.js?v=2026-12-12"></script>
+<script src="js/core/shell.js?v=2026-12-12"></script>
+<script src="js/pantallas/cuentas.js?v=2026-12-12"></script>
 
 </body>
 </html>

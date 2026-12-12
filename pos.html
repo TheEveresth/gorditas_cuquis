@@ -2,124 +2,122 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <title>POS | Gorditas Cuquis</title>
-  <link rel="icon" type="image/x-icon" href="favicon.png">
-  <link rel="stylesheet" href="css/01-base.css">
-  <link rel="stylesheet" href="css/02-componentes.css">
-  <link rel="stylesheet" href="css/03-pantallas.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cobro | Gorditas Cuquis</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="stylesheet" href="css/01-base.css?v=2026-12-12">
+  <link rel="stylesheet" href="css/02-componentes.css?v=2026-12-12">
+  <link rel="stylesheet" href="css/03-pantallas.css?v=2026-12-12">
 </head>
-<body>
+<body data-pantalla="pos" data-nav="compacta">
 
-<header class="topbar">
-  <div>
-    <h1>Gorditas Cuquis</h1>
-    <p>Punto de cobro</p>
-  </div>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar" aria-label="Navegación principal"></aside>
+  <div class="drawer-fondo" id="drawerFondo"></div>
 
-  <div style="display:flex; gap:10px;">
-    <button class="btn-secondary" onclick="volverACuentas()">Volver</button>
-    <button class="btn-secondary" onclick="toggleProductos()">Mostrar/Ocultar productos</button>
-    <button class="btn-secondary" onclick="cerrarSesion()">Cerrar sesión</button>
-  </div>
-</header>
-
-<main class="pos-layout">
-
-  <section class="panel productos-panel">
-    <div class="panel-header">
-      <h2>Productos</h2>
-
-      <div class="panel-header-acciones">
-        <button class="btn-primary" onclick="abrirProductoRapido()">+ Producto rápido</button>
-        <button class="btn-primary" onclick="crearPaquete()">+ Nuevo paquete</button>
+  <div class="app-main">
+    <header class="topbar" id="topbar">
+      <button type="button" class="btn btn-fantasma btn-icono" id="btnVolver" aria-label="Volver">
+        <span data-icono="atras"></span>
+      </button>
+      <div class="topbar-titulo">
+        <h1 id="tituloCuenta">Cuenta</h1>
+        <p id="subtituloCuenta">Editar y cobrar</p>
       </div>
-    </div>
-
-    <h3>Categorías</h3>
-    <div id="categorias" class="categorias-bar"></div>
-
-    <h3>Paquete activo</h3>
-    <div id="paquetesTabs" class="categorias-bar"></div>
-
-    <div id="productos" class="productos-grid"></div>
-  </section>
-
-  <section class="panel carrito-panel">
-    <h2>Cuenta actual</h2>
-
-    <div class="cliente-box">
-      <h3 id="infoPedido">Cuenta</h3>
-      <p id="infoCliente"></p>
-      <p id="infoTelefono"></p>
-      <p id="infoExcepciones"></p>
-      <p id="infoNotas"></p>
-    </div>
-
-    <div class="quick-actions" style="margin-bottom:12px;">
-      <button class="btn-secondary" onclick="seleccionarTodoPendiente()">Seleccionar todo</button>
-      <button class="btn-secondary" onclick="desmarcarTodo()">Desmarcar todo</button>
-    </div>
-
-    <div id="carrito" class="carrito-lista"></div>
-
-    <div class="total-box">
-      <span>Total seleccionado</span>
-      <strong>$<span id="totalSeleccionado">0.00</span></strong>
-    </div>
-
-    <div class="total-box">
-      <span>Por cobrar</span>
-      <strong>$<span id="total">0.00</span></strong>
-    </div>
-
-    <div class="pago-box">
-      <label>Método de pago</label>
-      <select id="metodoPago">
-        <option value="efectivo">Efectivo</option>
-        <option value="tarjeta">Tarjeta</option>
-        <option value="transferencia">Transferencia</option>
-      </select>
-
-      <label>Recibido</label>
-      <input type="number" id="recibido" placeholder="0.00">
-
-      <div class="cambio-box">
-        <span>Cambio</span>
-        <strong>$<span id="cambio">0.00</span></strong>
+      <div class="topbar-acciones">
+        <button type="button" class="btn btn-contorno" id="btnComanda">
+          <span data-icono="imprimir"></span><span>Comanda</span>
+        </button>
+        <button type="button" class="btn btn-contorno" id="btnProductoRapido">
+          <span data-icono="rayo"></span><span>Producto rápido</span>
+        </button>
+        <button type="button" class="btn btn-fantasma solo-ancho" id="btnToggleProductos" aria-pressed="true">
+          <span>Ocultar productos</span>
+        </button>
       </div>
-    </div>
+    </header>
 
-    <div class="acciones">
-      <button class="btn-danger" onclick="desmarcarTodo()">Cancelar selección</button>
-      <button class="btn-success" onclick="guardarVenta()">Cobrar seleccionado</button>
-    </div>
-  </section>
+    <main class="page page-pos" id="pos" data-vista="orden">
 
-</main>
+      <div class="segmentado pos-alternar" role="group" aria-label="Ver">
+        <button type="button" data-vista="catalogo" aria-pressed="false">Agregar productos</button>
+        <button type="button" data-vista="orden" aria-pressed="true">Cuenta · <span id="alternarResumen">$0.00</span></button>
+      </div>
 
-<div id="modalProductoRapido" class="modal-overlay" style="display:none;">
-  <div class="modal-card">
-    <h2>Producto rápido</h2>
+      <section class="panel panel-catalogo" aria-label="Catálogo de productos">
+        <div id="catalogo"></div>
+      </section>
 
-    <label>Nombre</label>
-    <input type="text" id="productoRapidoNombre" class="input-full" placeholder="Ej. Extra salsa">
+      <section class="panel panel-orden" aria-label="Cuenta">
+        <div class="orden-seccion">
+          <div class="cuenta-titulo" id="cuentaEncabezado">
+            <span class="insignia">Cargando…</span>
+          </div>
+          <dl class="cuenta-datos" id="cuentaDatos"></dl>
+        </div>
 
-    <label>Precio</label>
-    <input type="number" id="productoRapidoPrecio" class="input-full" placeholder="0.00">
+        <div class="orden-paquetes">
+          <div class="chips" id="paquetesTabs" role="tablist" aria-label="Paquete activo"></div>
+          <button type="button" class="btn btn-contorno btn-sm" id="btnNuevoPaquete">
+            <span data-icono="mas"></span><span>Paquete</span>
+          </button>
+        </div>
 
-    <div class="acciones" style="margin-top:16px;">
-      <button class="btn-secondary" onclick="cerrarProductoRapido()">Cancelar</button>
-      <button class="btn-success" onclick="agregarProductoRapido()">Agregar</button>
-    </div>
+        <div class="orden-lista" id="carrito" aria-live="polite">
+          <div class="estado-cargando" role="status">Cargando cuenta…</div>
+        </div>
+
+        <div class="orden-pie">
+          <div class="totales">
+            <div class="total-fila"><span>Por cobrar (toda la cuenta)</span><strong class="importe" id="total">$0.00</strong></div>
+            <div class="total-fila total-principal">
+              <span>Seleccionado
+                <button type="button" class="btn btn-fantasma btn-sm" id="btnSeleccionarTodo">Seleccionar todo</button>
+              </span>
+              <strong class="importe" id="totalSeleccionado">$0.00</strong>
+            </div>
+          </div>
+
+          <div class="pago">
+            <div class="segmentado" role="group" aria-label="Método de pago" id="metodoPago">
+              <button type="button" data-metodo="efectivo" aria-pressed="true"><span data-icono="dinero"></span>Efectivo</button>
+              <button type="button" data-metodo="tarjeta" aria-pressed="false"><span data-icono="tarjeta"></span>Tarjeta</button>
+              <button type="button" data-metodo="transferencia" aria-pressed="false"><span data-icono="transferencia"></span>Transferencia</button>
+            </div>
+            <div class="pago-linea" id="grupoRecibido">
+              <label class="campo-etiqueta" for="recibido">Recibido</label>
+              <input type="number" id="recibido" class="entrada" placeholder="0.00" min="0" step="0.50" inputmode="decimal">
+            </div>
+            <div class="pago-linea pago-cambio" id="grupoCambio">
+              <span class="campo-etiqueta">Cambio</span>
+              <strong id="cambio">$0.00</strong>
+            </div>
+          </div>
+
+          <div class="orden-acciones">
+            <button type="button" class="btn btn-secundario btn-lg" id="btnCancelarSeleccion">Cancelar selección</button>
+            <button type="button" class="btn btn-exito btn-lg" id="btnCobrar">
+              <span data-icono="dinero"></span><span id="textoCobrar">Cobrar seleccionado</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+    </main>
   </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
-<script src="js/core/conexion.js"></script>
-<script src="js/core/datos.js"></script>
-<script src="js/core/gordita.js"></script>
-<script src="js/core/sesion.js"></script>
-<script src="js/pantallas/pos.js"></script>
+<script src="js/core/conexion.js?v=2026-12-12"></script>
+<script src="js/core/ui.js?v=2026-12-12"></script>
+<script src="js/core/datos.js?v=2026-12-12"></script>
+<script src="js/core/gordita.js?v=2026-12-12"></script>
+<script src="js/core/catalogo.js?v=2026-12-12"></script>
+<script src="js/core/orden.js?v=2026-12-12"></script>
+<script src="js/core/comanda.js?v=2026-12-12"></script>
+<script src="js/core/sesion.js?v=2026-12-12"></script>
+<script src="js/core/shell.js?v=2026-12-12"></script>
+<script src="js/pantallas/pos.js?v=2026-12-12"></script>
 
 </body>
 </html>
