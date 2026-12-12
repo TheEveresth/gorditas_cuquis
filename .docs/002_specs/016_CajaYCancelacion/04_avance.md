@@ -173,8 +173,9 @@ dividido y la cancelación del pedido #53.
 
 Queda para otros planes:
 - los nombres de empleados en el corte y en el Historial (con el catálogo de empleados);
-- los reportes de cortes por periodo (con los reporteadores);
-- probar la impresión del corte en la térmica.
+- los reportes de cortes por periodo (con los reporteadores).
+
+Después del cierre, el usuario imprimió un corte en la térmica de 58 mm y salió bien.
 
 ## Estado BD
 
