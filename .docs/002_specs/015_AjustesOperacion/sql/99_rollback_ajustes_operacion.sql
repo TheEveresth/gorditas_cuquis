@@ -1,10 +1,13 @@
 -- EJECUCION MANUAL. Un agente no ejecuta este script.
 -- Plan:      015_AjustesOperacion
--- Proposito: deshacer 05, 04-02 y 01, en ese orden.
+-- Proposito: deshacer 06, 05, 04-02 y 01, en ese orden.
 -- Requiere:  que ninguna orden este en 'servido' (se pasan a 'pendiente' abajo).
 -- Rollback:  no aplica. OJO: quitar `folio` borra los numeros de orden; si ya se imprimieron
 --            comandas o tickets con folio, esos numeros dejan de existir en la base.
 -- Verificar: la consulta del final no devuelve filas.
+
+-- 06
+drop function if exists public.cerrar_orden_pagada(uuid);
 
 -- 05: regresar las bebidas a Bebidas y borrar las subcategorias.
 update public.productos p
