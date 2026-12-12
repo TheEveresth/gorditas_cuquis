@@ -98,6 +98,7 @@ tomar-orden.html             captura de orden -> js/pantallas/tomar-orden.js
 pedidos.html                 cola de cocina   -> js/pantallas/pedidos.js
 pos.html                     cobro            -> js/pantallas/pos.js
 historial.html               historial y filtros -> js/pantallas/historial.js
+caja.html                    apertura, entradas y retiros, corte -> js/pantallas/caja.js
 
 css/01-base.css              tokens del Design System, reset, armazón (barra lateral y superior)
 css/02-componentes.css       componentes: botón, campo, diálogo, tabla, insignia, catálogo, orden, configurador
@@ -114,6 +115,7 @@ js/core/catalogo.js          catálogo del POS y producto rápido (`catalogoProd
 js/core/orden.js             modelo de presentación de una orden, para seguimiento y comanda (`modeloOrden`)
 js/core/comanda.js           comanda de cocina: formato 58 mm, impresión y reimpresión (`comandas`)
 js/core/ticket.js            ticket de venta al cerrar la cuenta: logo, datos del negocio, pagos (`tickets`)
+js/core/cancelacion.js       diálogo para cancelar un pedido: motivo y autorización de admin (`cancelaciones`)
 js/core/sesion.js            `empleado`, guard de sesión y `cerrarSesion()`
 js/core/shell.js             barra lateral y barra superior de todas las pantallas con sesión
 js/pantallas/<pagina>.js     un archivo por pantalla, mismo nombre que el .html
@@ -171,7 +173,8 @@ Se cargan por su `description`. La tabla es solo el índice; el procedimiento vi
   5. solo las que la pantalla usa, en este orden: `gordita.js` y `catalogo.js` (captura:
      `tomar-orden`, `pos`), `orden.js` y `comanda.js` (`tomar-orden`, `pos`, `pedidos`;
      `dashboard` solo `orden.js`) y `ticket.js` (`pos` e `historial`, después de `comanda.js`; `historial` carga `orden.js`,
-     `comanda.js` y `ticket.js`)
+     `comanda.js` y `ticket.js`; `caja` carga `orden.js` y `comanda.js` para imprimir el corte). `cancelacion.js` va al
+     final de este grupo en `pedidos`, `cuentas` e `historial`
   6. `js/core/sesion.js` — define `empleado` y `cerrarSesion()`; **no** lo carga `index.html`
   7. `js/core/shell.js` — pinta la navegación; tampoco va en `index.html`
   8. `js/pantallas/<pagina>.js`

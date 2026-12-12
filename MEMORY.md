@@ -28,6 +28,6 @@ Todas, con su porqué completo: `.docs/001_arquitectura/decisiones.md`. Las que 
 ## Pendientes
 
 - Confirmar con el dueño: pareja sin comisión + un tercer guiso = combinada ($16), supuesto.
-- Plan 015 (en curso): descartar paquete en el cobro; probar en la térmica márgenes e impresión
-  sin diálogo (`--kiosk-printing`); probar el guardado real de una edición.
+- Plan 015 (en curso): probar de verdad el descarte de un paquete en el cobro y el guardado
+  de una edición; probar en la térmica márgenes e impresión sin diálogo (`--kiosk-printing`).
 - `.docs/002_specs/009_DeudasBd/sql/01_rls_revoke_rls_auto_enable.sql`: escrito, sin ejecutar.
