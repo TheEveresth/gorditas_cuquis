@@ -135,7 +135,10 @@ function mostrarCategorias() {
 // ==========================
 
 async function cargarProductos() {
-  const data = await datos.productosActivos();
+  const [data] = await Promise.all([
+    datos.productosActivos(),
+    gorditas.cargar()
+  ]);
 
   if (!data) return;
 
@@ -161,6 +164,12 @@ function mostrarProductos() {
   }
 
   productosFiltrados.forEach(producto => {
+    // La gordita se arma con el panel de js/core/gordita.js, nunca a precio base.
+    if (gorditas.llevaGuisos(producto)) {
+      gorditas.pintarBotones(contenedor, producto, agregarGorditaACuenta, puedeAbrirGordita);
+      return;
+    }
+
     const btn = document.createElement("button");
     btn.classList.add("producto-btn");
 
@@ -199,7 +208,9 @@ async function cargarPaquetes() {
       precio_unitario: Number(item.precio_unitario),
       total: Number(item.cantidad) * Number(item.precio_unitario),
       pagado: item.pagado || false,
-      seleccionado: !item.pagado
+      seleccionado: !item.pagado,
+      notas: item.notas || null,
+      modificadores: ordenarModificadores(item.orden_item_modificadores)
     }))
   }));
 
@@ -215,6 +226,26 @@ async function cargarPaquetes() {
   mostrarPaquetes();
   mostrarCarrito();
   await actualizarTotalOrden();
+}
+
+// Lo que lleva un renglon (la gordita), en orden: tortilla, guisos, extras y al
+// final la Combinada, que no tiene modificador en el catalogo.
+function ordenarModificadores(lista) {
+  const orden = { tortilla: 1, guiso: 2, extra: 3 };
+  const peso = m => orden[m.modificadores?.grupo] || 4;
+
+  return [...(lista || [])].sort((a, b) => peso(a) - peso(b));
+}
+
+// "Harina +$1 · Rajas · Frijoles Rojos · Combinada +$2"
+function detalleRenglon(item) {
+  const partes = item.modificadores.map(m => {
+    const delta = Number(m.precio_delta);
+    return delta !== 0 ? `${m.nombre} +$${delta.toFixed(0)}` : m.nombre;
+  });
+
+  if (item.notas) partes.push(`Nota: ${item.notas}`);
+  return partes.join(" · ");
 }
 
 async function crearPaquete() {
@@ -285,8 +316,10 @@ async function agregarProductoAOrden(producto) {
     return;
   }
 
+  // Un renglon con modificadores (una gordita armada) no se suma desde aqui.
   const itemExistente = paquete.items.find(item => {
-    return item.producto_id === producto.id && !item.pagado;
+    return item.producto_id === producto.id && !item.pagado
+      && item.modificadores.length === 0;
   });
 
   if (itemExistente) {
@@ -310,6 +343,35 @@ async function agregarProductoAOrden(producto) {
     if (!agregado) return;
   }
 
+  await cargarPaquetes();
+}
+
+
+// En el cobro la gordita va directo a la cuenta, como cualquier producto: cada
+// una entra como renglon nuevo (para otra igual esta el + del renglon).
+function puedeAbrirGordita() {
+  if (obtenerPaqueteActivo()) return true;
+  alert("Primero crea o selecciona un paquete");
+  return false;
+}
+
+async function agregarGorditaACuenta(g) {
+  const paquete = obtenerPaqueteActivo();
+
+  if (!paquete) return;
+
+  await datos.agregarItemConModificadores({
+    orden_id: ordenActual.id,
+    paquete_id: paquete.id,
+    producto_id: g.producto_id,
+    nombre_personalizado: null,
+    cantidad: 1,
+    precio_unitario: g.precio_unitario,
+    notas: g.notas,
+    pagado: false
+  }, g.modificadores);
+
+  // Se recarga aunque haya fallado: si fallo solo el detalle, el renglon ya esta.
   await cargarPaquetes();
 }
 
@@ -417,6 +479,9 @@ function mostrarCarrito() {
           <span>
             ${item.cantidad} x ${item.nombre}
             ${item.pagado ? "<small>(Pagado)</small>" : ""}
+            ${item.modificadores.length > 0 || item.notas
+              ? `<small class="item-detalle">${detalleRenglon(item)}</small>`
+              : ""}
           </span>
 
           <strong>$${item.total.toFixed(2)}</strong>
@@ -550,9 +615,18 @@ function desmarcarTodo() {
 // TOTALES
 // ==========================
 
+// `totalCuenta` es la cuenta completa y es lo que se guarda en la orden.
+// En pantalla se muestra lo que falta por cobrar (deuda 012): en un cobro
+// parcial, el total completo se leia como si se debiera todo.
 function calcularTotales() {
   const totalCuenta = paquetes.reduce((sum, paquete) => {
     return sum + paquete.items.reduce((s, item) => s + Number(item.total || 0), 0);
+  }, 0);
+
+  const porCobrar = paquetes.reduce((sum, paquete) => {
+    return sum + paquete.items
+      .filter(item => !item.pagado)
+      .reduce((s, item) => s + Number(item.total || 0), 0);
   }, 0);
 
   const totalSeleccionado = paquetes.reduce((sum, paquete) => {
@@ -565,7 +639,7 @@ function calcularTotales() {
   const totalSeleccionadoEl = document.getElementById("totalSeleccionado");
 
   if (totalCuentaEl) {
-    totalCuentaEl.innerText = totalCuenta.toFixed(2);
+    totalCuentaEl.innerText = porCobrar.toFixed(2);
   }
 
   if (totalSeleccionadoEl) {

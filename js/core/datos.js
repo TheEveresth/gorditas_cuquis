@@ -222,8 +222,14 @@ const datos = {
           cantidad,
           precio_unitario,
           nombre_personalizado,
+          notas,
           productos (
             nombre
+          ),
+          orden_item_modificadores (
+            nombre,
+            precio_delta,
+            modificadores ( grupo )
           )
         )
       `)
@@ -340,8 +346,14 @@ const datos = {
           cantidad,
           precio_unitario,
           pagado,
+          notas,
           productos (
             nombre
+          ),
+          orden_item_modificadores (
+            nombre,
+            precio_delta,
+            modificadores ( grupo )
           )
         )
       `)

@@ -44,7 +44,9 @@ function pintarCuentas() {
   });
 
   if (cuentasFiltradas.length === 0) {
-    contenedor.innerHTML = "<p>No hay cuentas que coincidan con la búsqueda.</p>";
+    contenedor.innerHTML = cuentas.length === 0
+      ? "<p>Esta mesa no tiene cuentas abiertas.</p>"
+      : "<p>No hay cuentas que coincidan con la búsqueda.</p>";
     return;
   }
 

@@ -62,6 +62,22 @@ function pintarOrdenes() {
   pintarGrupo("cocinaListos", listos);
 }
 
+// Para la cocina: " — Harina, Rajas, Frijoles Rojos (nota)". Sin precios ni la
+// Combinada, que es dinero y no le dice nada a quien prepara.
+function loQueLleva(item) {
+  const orden = { tortilla: 1, guiso: 2, extra: 3 };
+  const peso = m => orden[m.modificadores?.grupo] || 4;
+
+  const nombres = [...(item.orden_item_modificadores || [])]
+    .filter(m => m.modificadores?.grupo)
+    .sort((a, b) => peso(a) - peso(b))
+    .map(m => m.nombre);
+
+  let texto = nombres.length > 0 ? ` — ${nombres.join(", ")}` : "";
+  if (item.notas) texto += ` <i>(${item.notas})</i>`;
+  return texto;
+}
+
 function pintarGrupo(contenedorId, lista) {
   const contenedor = document.getElementById(contenedorId);
   contenedor.innerHTML = "";
@@ -82,7 +98,7 @@ function pintarGrupo(contenedorId, lista) {
         item.productos?.nombre ||
         "Producto";
 
-      return `${item.cantidad} x ${nombreProducto}`;
+      return `${item.cantidad} x ${nombreProducto}${loQueLleva(item)}`;
     }).join("<br>");
 
     const nombreOrden =

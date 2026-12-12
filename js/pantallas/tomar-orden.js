@@ -5,10 +5,6 @@ let categoriaActual = "todos";
 let paquetes = [];
 let paqueteActivoId = null;
 
-// { grupos, modificadores, excepciones }: lo que hace falta para armar el precio
-// de la gordita. Si no carga, la gordita no se muestra (no se cobra a ciegas).
-let catalogoMods = null;
-
 
 document.getElementById("tipoPedido").addEventListener("change", cambiarTipoPedido);
 
@@ -26,14 +22,12 @@ async function cargarCategorias() {
 }
 
 async function cargarProductos() {
-  const [data, mods] = await Promise.all([
+  const [data] = await Promise.all([
     datos.productosActivos(),
-    datos.catalogoModificadores()
+    gorditas.cargar()
   ]);
 
   if (!data) return;
-
-  catalogoMods = mods;
 
   productos = data;
   mostrarProductos();
@@ -129,8 +123,8 @@ function mostrarProductos() {
   }
 
   productosFiltrados.forEach(producto => {
-    if (llevaGuisos(producto)) {
-      pintarBotonesDeGuiso(contenedor, producto);
+    if (gorditas.llevaGuisos(producto)) {
+      gorditas.pintarBotones(contenedor, producto, agregarGorditaAlCarrito, puedeAbrirGordita);
       return;
     }
 
@@ -328,315 +322,23 @@ function vaciarCarrito() {
 }
 
 // ==========================
-// GORDITA (plan 013, paso 5)
+// GORDITA
 // ==========================
-// La gordita es UN producto con grupos de modificadores (tortilla, guiso,
-// extra). En la rejilla se pinta un boton por guiso: "Gordita de rajas" es la
-// gordita con ese guiso ya elegido, no un producto aparte.
-// El cajero no decide la comision: el precio lo arma armarPrecioGordita() con
-// las reglas del catalogo (.docs/001_arquitectura/reglas-negocio.md).
+// El panel y el precio viven en js/core/gordita.js. Aqui solo se decide que
+// pasa con la gordita armada: va al carrito del paquete activo.
 
-// Lo que se esta capturando: { producto, elegidos: { <grupo>: [modificador] }, nota }
-let gordita = null;
-
-function llevaGuisos(producto) {
-  return Array.isArray(producto.grupos_modificadores)
-    && producto.grupos_modificadores.includes("guiso");
+function puedeAbrirGordita() {
+  if (obtenerPaqueteActivo()) return true;
+  alert("Primero crea un paquete");
+  return false;
 }
 
-function grupoMods(clave) {
-  return catalogoMods.grupos.find(g => g.clave === clave);
-}
-
-// Vienen ordenados por precio_delta (Maiz antes que Harina).
-function modsDeGrupo(clave) {
-  return catalogoMods.modificadores.filter(m => m.grupo === clave);
-}
-
-// Los guisos se muestran por nombre, para encontrarlos rapido.
-function guisosOrdenados() {
-  return [...modsDeGrupo("guiso")].sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
-}
-
-// "Gordita de rajas, frijoles rojos y chicharrón"
-function nombreGordita(producto, guisos) {
-  const nombres = guisos.map(g => g.nombre.toLowerCase());
-  const lista = nombres.length > 1
-    ? `${nombres.slice(0, -1).join(", ")} y ${nombres[nombres.length - 1]}`
-    : nombres[0];
-
-  return `${producto.nombre} de ${lista}`;
-}
-
-// La tortilla mas barata (Maiz) viene marcada.
-function eleccionInicial(producto, guiso) {
-  const elegidos = {};
-
-  producto.grupos_modificadores.forEach(clave => {
-    elegidos[clave] = [];
-  });
-
-  if (elegidos.tortilla) {
-    const tortillas = modsDeGrupo("tortilla");
-    if (tortillas.length > 0) elegidos.tortilla = [tortillas[0]];
-  }
-
-  elegidos.guiso = [guiso];
-  return elegidos;
-}
-
-function esParejaSinComision(a, b) {
-  return catalogoMods.excepciones.some(e =>
-    (e.modificador_id === a.id && e.con_modificador_id === b.id) ||
-    (e.modificador_id === b.id && e.con_modificador_id === a.id)
-  );
-}
-
-// Devuelve { precio, renglones }. `renglones` es lo que se guarda en
-// orden_item_modificadores, con el precio_delta QUE SE COBRO, de modo que
-// precio = precio_venta + suma de los precio_delta.
-// Con dos o mas del mismo grupo y precio_combinada > 0, se cobra la combinada
-// una vez EN LUGAR de los deltas; salvo que sean exactamente dos y formen una
-// pareja sin comision, que no cobra nada.
-function armarPrecioGordita(producto, elegidos) {
-  const renglones = [];
-
-  const claves = [...producto.grupos_modificadores].sort((a, b) => {
-    const ga = grupoMods(a), gb = grupoMods(b);
-    return (ga ? ga.orden : 0) - (gb ? gb.orden : 0);
-  });
-
-  claves.forEach(clave => {
-    const grupo = grupoMods(clave);
-    const sel = elegidos[clave] || [];
-    const combinada = grupo ? Number(grupo.precio_combinada) : 0;
-
-    if (sel.length >= 2 && combinada > 0) {
-      sel.forEach(m => renglones.push({ modificador_id: m.id, nombre: m.nombre, precio_delta: 0 }));
-
-      const pareja = sel.length === 2 && esParejaSinComision(sel[0], sel[1]);
-
-      if (!pareja) {
-        renglones.push({ modificador_id: null, nombre: "Combinada", precio_delta: combinada });
-      }
-      return;
-    }
-
-    sel.forEach(m => renglones.push({
-      modificador_id: m.id,
-      nombre: m.nombre,
-      precio_delta: Number(m.precio_delta)
-    }));
-  });
-
-  const precio = Number(producto.precio_venta)
-    + renglones.reduce((s, r) => s + r.precio_delta, 0);
-
-  return { precio, renglones };
-}
-
-function pintarBotonesDeGuiso(contenedor, producto) {
-  if (!catalogoMods) return;
-
-  guisosOrdenados().forEach(guiso => {
-    const { precio } = armarPrecioGordita(producto, eleccionInicial(producto, guiso));
-
-    const btn = document.createElement("button");
-    btn.classList.add("producto-btn");
-
-    const titulo = document.createElement("strong");
-    titulo.innerText = nombreGordita(producto, [guiso]);
-
-    const importe = document.createElement("span");
-    importe.innerText = `$${precio.toFixed(2)}`;
-
-    btn.append(titulo, importe);
-    btn.addEventListener("click", () => abrirGordita(producto, guiso));
-
-    contenedor.appendChild(btn);
-  });
-}
-
-function abrirGordita(producto, guiso) {
-  if (!obtenerPaqueteActivo()) {
-    alert("Primero crea un paquete");
-    return;
-  }
-
-  gordita = { producto, elegidos: eleccionInicial(producto, guiso) };
-
-  document.getElementById("gorditaNota").value = "";
-  document.getElementById("gorditaCombinar").classList.add("oculto");
-  pintarGordita();
-  document.getElementById("modalGordita").classList.remove("oculto");
-}
-
-function cerrarGordita() {
-  gordita = null;
-  document.getElementById("modalGordita").classList.add("oculto");
-}
-
-// Tocar un modificador: en un grupo de uno lo reemplaza; en los demas lo pone
-// o lo quita, respetando minimo y maximo del grupo.
-function elegirModificador(clave, modId) {
-  const grupo = grupoMods(clave);
-  const mod = catalogoMods.modificadores.find(m => m.id === modId);
-  const sel = gordita.elegidos[clave];
-
-  if (!grupo || !mod || !sel) return;
-
-  const yaEsta = sel.some(m => m.id === modId);
-
-  if (grupo.maximo === 1) {
-    gordita.elegidos[clave] = [mod];
-  } else if (yaEsta) {
-    if (sel.length > grupo.minimo) {
-      gordita.elegidos[clave] = sel.filter(m => m.id !== modId);
-    }
-  } else if (grupo.maximo === null || sel.length < grupo.maximo) {
-    sel.push(mod);
-  }
-
-  if (clave === "guiso") {
-    document.getElementById("gorditaCombinar").classList.add("oculto");
-  }
-
-  pintarGordita();
-}
-
-function alternarCombinar() {
-  document.getElementById("gorditaCombinar").classList.toggle("oculto");
-}
-
-function botonModificador(clave, mod, elegido, texto) {
-  const btn = document.createElement("button");
-  btn.classList.add("btn-small");
-  if (elegido) btn.classList.add("elegido");
-  btn.innerText = texto;
-  btn.onclick = () => elegirModificador(clave, mod.id);
-  return btn;
-}
-
-function textoConPrecio(mod) {
-  const delta = Number(mod.precio_delta);
-  return delta > 0 ? `${mod.nombre} +$${delta.toFixed(0)}` : mod.nombre;
-}
-
-function pintarGordita() {
-  const { producto, elegidos } = gordita;
-  const guisos = elegidos.guiso;
-  const grupoGuiso = grupoMods("guiso");
-
-  document.getElementById("gorditaTitulo").innerText = nombreGordita(producto, guisos);
-
-  // Tortilla
-  const tortillas = document.getElementById("gorditaTortillas");
-  tortillas.innerHTML = "";
-  modsDeGrupo("tortilla").forEach(mod => {
-    const elegido = (elegidos.tortilla || []).some(m => m.id === mod.id);
-    tortillas.appendChild(botonModificador("tortilla", mod, elegido, textoConPrecio(mod)));
-  });
-
-  // Guisos elegidos: se quitan tocandolos, menos el ultimo.
-  const contGuisos = document.getElementById("gorditaGuisos");
-  contGuisos.innerHTML = "";
-  guisos.forEach(mod => {
-    const texto = guisos.length > grupoGuiso.minimo ? `${mod.nombre} ✕` : mod.nombre;
-    contGuisos.appendChild(botonModificador("guiso", mod, true, texto));
-  });
-
-  // Combinar: los guisos que faltan, hasta el maximo del grupo.
-  const lleno = grupoGuiso.maximo !== null && guisos.length >= grupoGuiso.maximo;
-  document.getElementById("btnCombinar").disabled = lleno;
-  document.getElementById("btnCombinar").innerText = lleno
-    ? `Máximo ${grupoGuiso.maximo} guisos`
-    : "+ Combinar";
-
-  const contCombinar = document.getElementById("gorditaCombinar");
-  contCombinar.innerHTML = "";
-  guisosOrdenados()
-    .filter(mod => !guisos.some(g => g.id === mod.id))
-    .forEach(mod => contCombinar.appendChild(botonModificador("guiso", mod, false, mod.nombre)));
-
-  // Extras
-  const extras = modsDeGrupo("extra");
-  const bloqueExtras = document.getElementById("gorditaExtrasBloque");
-  const contExtras = document.getElementById("gorditaExtras");
-  contExtras.innerHTML = "";
-
-  if (!elegidos.extra || extras.length === 0) {
-    bloqueExtras.classList.add("oculto");
-  } else {
-    bloqueExtras.classList.remove("oculto");
-    extras.forEach(mod => {
-      const elegido = elegidos.extra.some(m => m.id === mod.id);
-      contExtras.appendChild(botonModificador("extra", mod, elegido, textoConPrecio(mod)));
-    });
-  }
-
-  pintarDesglose();
-}
-
-function pintarDesglose() {
-  const { producto, elegidos } = gordita;
-  const { precio, renglones } = armarPrecioGordita(producto, elegidos);
-
-  const lineas = [
-    `<div><span>${producto.nombre}</span><span>$${Number(producto.precio_venta).toFixed(2)}</span></div>`
-  ];
-
-  renglones
-    .filter(r => r.precio_delta !== 0)
-    .forEach(r => {
-      lineas.push(`<div><span>${r.nombre}</span><span>+$${r.precio_delta.toFixed(2)}</span></div>`);
-    });
-
-  const guisos = elegidos.guiso;
-  if (guisos.length === 2 && !renglones.some(r => r.nombre === "Combinada")
-      && Number(grupoMods("guiso").precio_combinada) > 0) {
-    lineas.push(`<div><span>Pareja sin comisión</span><span>$0.00</span></div>`);
-  }
-
-  lineas.push(`<div class="gordita-total"><span>Total</span><span>$${precio.toFixed(2)}</span></div>`);
-
-  document.getElementById("gorditaDesglose").innerHTML = lineas.join("");
-}
-
-// Texto corto de lo que lleva, para el carrito: "Harina +$1 · Combinada +$2".
-// La tortilla siempre; los guisos ya van en el nombre, salvo el que cobra.
-function detalleGordita(renglones, nota) {
-  const esTortilla = r => modsDeGrupo("tortilla").some(m => m.id === r.modificador_id);
-
-  const partes = renglones
-    .filter(r => esTortilla(r) || r.precio_delta !== 0)
-    .map(r => r.precio_delta !== 0 ? `${r.nombre} +$${r.precio_delta.toFixed(0)}` : r.nombre);
-
-  if (nota) partes.push(`Nota: ${nota}`);
-  return partes.join(" · ");
-}
-
-function agregarGordita() {
+function agregarGorditaAlCarrito(g) {
   const paquete = obtenerPaqueteActivo();
-
-  if (!paquete || !gordita) return;
-
-  const { producto, elegidos } = gordita;
-
-  for (const clave of Object.keys(elegidos)) {
-    const grupo = grupoMods(clave);
-    if (grupo && elegidos[clave].length < grupo.minimo) {
-      alert(`Elige ${grupo.nombre.toLowerCase()}`);
-      return;
-    }
-  }
-
-  const { precio, renglones } = armarPrecioGordita(producto, elegidos);
-  const nota = document.getElementById("gorditaNota").value.trim();
-  const nombre = nombreGordita(producto, elegidos.guiso);
+  if (!paquete) return;
 
   // La misma gordita con lo mismo suma cantidad en lugar de abrir otro renglon.
-  const clave = JSON.stringify([renglones.map(r => [r.modificador_id, r.nombre, r.precio_delta]), nota]);
-  const existente = paquete.items.find(item => item.claveGordita === clave);
+  const existente = paquete.items.find(item => item.claveGordita === g.clave);
 
   if (existente) {
     existente.cantidad += 1;
@@ -644,20 +346,19 @@ function agregarGordita() {
   } else {
     paquete.items.push({
       id: `gordita_${Date.now()}`,
-      producto_id: producto.id,
-      nombre,
-      detalle: detalleGordita(renglones, nota),
-      claveGordita: clave,
-      modificadores: renglones,
-      notas: nota || null,
+      producto_id: g.producto_id,
+      nombre: g.nombre,
+      detalle: g.detalle,
+      claveGordita: g.clave,
+      modificadores: g.modificadores,
+      notas: g.notas,
       cantidad: 1,
-      precio_unitario: precio,
-      total: precio,
+      precio_unitario: g.precio_unitario,
+      total: g.precio_unitario,
       esRapido: false
     });
   }
 
-  cerrarGordita();
   mostrarCarrito();
 }
 

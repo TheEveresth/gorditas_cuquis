@@ -306,11 +306,19 @@
 .item-pago input[type="checkbox"] {
   transform: scale(1.25);
 }
-/* tomar-orden: panel de la gordita (plan 013, paso 5). Se oculta con clase y no
-   con `style`, para que la hoja pueda mostrarlo. */
+
+/* Panel de la gordita, de tomar-orden y pos (plan 013). Lo monta
+   js/core/gordita.js. Se oculta con clase y no con `style`, para que la hoja
+   pueda mostrarlo. */
 .modal-overlay.oculto,
-.gordita-combinar.oculto {
+.gordita-combinar.oculto,
+.gordita-bloque.oculto {
   display: none;
+}
+
+.gordita-bloque {
+  display: grid;
+  gap: 8px;
 }
 
 .gordita-card {
@@ -370,6 +378,13 @@
 
 .gordita-acciones {
   margin-top: 8px;
+}
+
+/* pos: lo que lleva el renglon, debajo del nombre (plan 013, paso 6) */
+.item-pago .item-detalle {
+  display: block;
+  font-size: 13px;
+  color: #6b5a4e;
 }
 
 .carrito-item-detalle {
