@@ -12,17 +12,44 @@
 
 const modeloOrden = (() => {
 
-  // Los cuatro valores que permite el check de `estado_preparacion`. El tono
-  // es solo apoyo visual: el texto siempre va.
+  // Los valores que permite el check de `estado_preparacion`. El tono es solo
+  // apoyo visual: el texto siempre va.
+  //
+  // Una orden de mesa (plan 015) va: pendiente -> servido ("Comiendo") ->
+  // listo ("Listo para cobrar", pidió la cuenta) -> entregado (al cobrar).
+  // Para llevar sigue: en_produccion -> listo ("Lista") -> entregado.
   const ESTADOS = {
     pendiente:     { texto: "Pendiente",      tono: "aviso" },
     en_produccion: { texto: "En preparación", tono: "info" },
+    servido:       { texto: "Comiendo",       tono: "info" },
     listo:         { texto: "Lista",          tono: "exito" },
     entregado:     { texto: "Entregada",      tono: "" }
   };
 
-  function estado(valor) {
-    return ESTADOS[valor] || { texto: valor || "Sin estado", tono: "" };
+  const ESTADOS_MESA = {
+    pendiente:     { texto: "Por preparar",      tono: "aviso" },
+    en_produccion: { texto: "Por preparar",      tono: "aviso" },
+    listo:         { texto: "Listo para cobrar", tono: "exito" }
+  };
+
+  // `tipo` opcional: con "local" se usan los textos de mesa.
+  function estado(valor, tipo) {
+    const deMesa = tipo === "local" ? ESTADOS_MESA[valor] : null;
+    return deMesa || ESTADOS[valor] || { texto: valor || "Sin estado", tono: "" };
+  }
+
+  // Lo que sigue para una orden abierta: { valor, texto, icono } o null.
+  function siguienteEstado(orden) {
+    const actual = orden.estado_preparacion;
+    if (actual === "listo" || actual === "entregado") return null;
+
+    if (orden.tipo === "local") {
+      return actual === "servido"
+        ? { valor: "listo", texto: "Pidió la cuenta", icono: "dinero" }
+        : { valor: "servido", texto: "Marcar servida", icono: "check" };
+    }
+
+    return { valor: "listo", texto: "Marcar lista", icono: "check" };
   }
 
   // "Mesa 3" o "Para llevar". `mesa` es opcional (si la orden no trae la
@@ -31,6 +58,11 @@ const modeloOrden = (() => {
     if (orden.tipo !== "local") return "Para llevar";
     const numero = mesa?.numero ?? orden.mesas?.numero;
     return numero ? `Mesa ${numero}` : "Mesa";
+  }
+
+  // Número de orden que ve la gente (ver ui.folio).
+  function numero(orden) {
+    return ui.folio(orden);
   }
 
   function cliente(orden) {
@@ -84,7 +116,7 @@ const modeloOrden = (() => {
 
     return {
       id: orden.id,
-      folio: ui.folio(orden.id),
+      folio: numero(orden),
       tipo: orden.tipo,
       origen: origen(orden, mesa),
       cliente: cliente(orden),
@@ -96,6 +128,6 @@ const modeloOrden = (() => {
     };
   }
 
-  return { estado, origen, cliente, renglon, detalle, paraCocina };
+  return { estado, siguienteEstado, origen, cliente, numero, renglon, detalle, paraCocina };
 
 })();

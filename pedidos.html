@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Pedidos | Gorditas Cuquis</title>
   <link rel="icon" type="image/png" href="favicon.png">
-  <link rel="stylesheet" href="css/01-base.css?v=2026-12-12">
-  <link rel="stylesheet" href="css/02-componentes.css?v=2026-12-12">
-  <link rel="stylesheet" href="css/03-pantallas.css?v=2026-12-12">
+  <link rel="stylesheet" href="css/01-base.css?v=2026-12-12d">
+  <link rel="stylesheet" href="css/02-componentes.css?v=2026-12-12d">
+  <link rel="stylesheet" href="css/03-pantallas.css?v=2026-12-12d">
 </head>
 <body data-pantalla="pedidos">
 
@@ -52,9 +52,19 @@
           </div>
         </section>
 
+        <section class="columna" aria-labelledby="tituloComiendo">
+          <header class="columna-cabecera">
+            <h2 class="seccion-titulo" id="tituloComiendo"><span data-icono="mesa"></span>Comiendo</h2>
+            <span class="insignia insignia-info" id="cuentaComiendo">0</span>
+          </header>
+          <div class="columna-cuerpo" id="cocinaComiendo">
+            <div class="estado-cargando" role="status">Cargando…</div>
+          </div>
+        </section>
+
         <section class="columna" aria-labelledby="tituloListos">
           <header class="columna-cabecera">
-            <h2 class="seccion-titulo" id="tituloListos"><span data-icono="check"></span>Listas para entregar</h2>
+            <h2 class="seccion-titulo" id="tituloListos"><span data-icono="check"></span>Listas para entregar o cobrar</h2>
             <span class="insignia insignia-exito" id="cuentaListos">0</span>
           </header>
           <div class="columna-cuerpo" id="cocinaListos">
@@ -67,14 +77,14 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
-<script src="js/core/conexion.js?v=2026-12-12"></script>
-<script src="js/core/ui.js?v=2026-12-12"></script>
-<script src="js/core/datos.js?v=2026-12-12"></script>
-<script src="js/core/orden.js?v=2026-12-12"></script>
-<script src="js/core/comanda.js?v=2026-12-12"></script>
-<script src="js/core/sesion.js?v=2026-12-12"></script>
-<script src="js/core/shell.js?v=2026-12-12"></script>
-<script src="js/pantallas/pedidos.js?v=2026-12-12"></script>
+<script src="js/core/conexion.js?v=2026-12-12d"></script>
+<script src="js/core/ui.js?v=2026-12-12d"></script>
+<script src="js/core/datos.js?v=2026-12-12d"></script>
+<script src="js/core/orden.js?v=2026-12-12d"></script>
+<script src="js/core/comanda.js?v=2026-12-12d"></script>
+<script src="js/core/sesion.js?v=2026-12-12d"></script>
+<script src="js/core/shell.js?v=2026-12-12d"></script>
+<script src="js/pantallas/pedidos.js?v=2026-12-12d"></script>
 
 </body>
 </html>

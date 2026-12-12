@@ -107,10 +107,14 @@ const ui = (() => {
     return `hace ${dias} día${dias === 1 ? "" : "s"}`;
   }
 
-  // Folio corto de la orden. La tabla `ordenes` no tiene número consecutivo:
-  // se usan los primeros 6 caracteres del uuid, que no cambian nunca.
-  function folio(id) {
-    return String(id || "").replace(/-/g, "").slice(0, 6).toUpperCase();
+  // Número de orden que ve la gente. Con la orden completa usa `folio`, el
+  // consecutivo de la base (plan 015); con solo el uuid, o si la consulta no
+  // trajo `folio`, sus primeros 6 caracteres.
+  function folio(orden) {
+    if (orden && typeof orden === "object") {
+      return orden.folio != null ? String(orden.folio) : folio(orden.id);
+    }
+    return String(orden || "").replace(/-/g, "").slice(0, 6).toUpperCase();
   }
 
   function iniciales(nombre) {

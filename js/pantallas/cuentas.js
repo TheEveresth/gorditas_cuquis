@@ -1,5 +1,5 @@
 // Cuentas abiertas de una mesa. Una mesa puede tener varias cuentas, cada una
-// se edita y se cobra por separado en pos.html.
+// se edita (tomar-orden.html?editar=) y se cobra (pos.html) por separado.
 
 const mesa = JSON.parse(localStorage.getItem("mesa") || "null");
 
@@ -62,14 +62,17 @@ function pintarCuentas() {
     return `
       <tr>
         <td><strong>${numero}</strong></td>
-        <td><span class="pedido-folio">#${ui.folio(orden.id)}</span></td>
+        <td><span class="pedido-folio">#${ui.folio(orden)}</span></td>
         <td class="cliente-celda"><strong>${ui.esc(nombreCliente)}</strong>
           <span class="texto-sm texto-tenue">${ui.hora(orden.created_at)}</span></td>
         <td class="notas-celda">${orden.notas ? ui.esc(orden.notas) : "—"}</td>
         <td class="num"><strong class="importe">${ui.dinero(totalDe(orden))}</strong></td>
         <td class="acciones-celda">
+          <a class="btn btn-secundario btn-sm" href="tomar-orden.html?editar=${orden.id}&volver=cuentas">
+            ${ui.icono("editar", "icono-sm")}Editar
+          </a>
           <button type="button" class="btn btn-primario btn-sm" data-orden="${orden.id}">
-            ${ui.icono("editar", "icono-sm")}Editar / Cobrar
+            ${ui.icono("dinero", "icono-sm")}Cobrar
           </button>
         </td>
       </tr>`;

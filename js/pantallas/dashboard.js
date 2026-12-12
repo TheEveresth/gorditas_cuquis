@@ -4,6 +4,8 @@
 
 const $ = id => document.getElementById(id);
 
+// Transferencia ya no se acepta en el cobro, pero se conserva aquí para los
+// pagos que ya existen con ese método.
 const ETIQUETA_METODO = {
   efectivo: { texto: "Efectivo", icono: "dinero" },
   tarjeta: { texto: "Tarjeta", icono: "tarjeta" },
@@ -67,10 +69,10 @@ function pintarAbiertas(abiertas, totalMesas) {
   }
 
   const filas = abiertas.slice(0, 8).map(o => {
-    const est = modeloOrden.estado(o.estado_preparacion);
+    const est = modeloOrden.estado(o.estado_preparacion, o.tipo);
     return `
       <tr>
-        <td><span class="pedido-folio">#${ui.folio(o.id)}</span></td>
+        <td><span class="pedido-folio">#${ui.folio(o)}</span></td>
         <td>${ui.esc(modeloOrden.origen(o))}</td>
         <td>${ui.esc(modeloOrden.cliente(o) || "Sin nombre")}</td>
         <td><span class="insignia ${est.tono ? `insignia-${est.tono}` : ""}">${ui.esc(est.texto)}</span></td>

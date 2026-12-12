@@ -215,16 +215,12 @@ svg {
   height: auto;
 }
 
+/* La "C" del favicon (img/logo-icono.png) cuando la barra está plegada */
 .sidebar-monograma {
   display: none;
-  width: 36px;
-  height: 36px;
-  border-radius: var(--radio);
-  background: var(--color-marca);
-  color: #fff;
-  font-weight: 800;
-  font-size: var(--texto-lg);
-  place-items: center;
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
 }
 
 .sidebar-nav {
@@ -334,7 +330,7 @@ svg {
 }
 
 .nav-plegada .sidebar-monograma {
-  display: grid;
+  display: block;
 }
 
 .nav-plegada .sidebar-marca,

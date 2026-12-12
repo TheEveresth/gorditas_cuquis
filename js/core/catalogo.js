@@ -26,6 +26,9 @@ const catalogoProductos = (() => {
     let productos = [];
     let categorias = [];
     let categoriaActual = "todos";
+    // Subcategoría elegida dentro de la categoría actual ("todas" = sin filtro).
+    // Una subcategoría es una categoría con `padre_id` (plan 015).
+    let subcategoriaActual = "todas";
     let busqueda = "";
 
     raiz.classList.add("catalogo");
@@ -37,11 +40,13 @@ const catalogoProductos = (() => {
           <input type="search" class="entrada" placeholder="Buscar producto o guiso…" autocomplete="off">
         </label>
         <div class="chips" role="toolbar" aria-label="Categorías"></div>
+        <div class="chips chips-sub oculto" role="toolbar" aria-label="Subcategorías"></div>
       </div>
       <div class="catalogo-rejilla" aria-live="polite">${ui.cargando("Cargando productos…")}</div>`;
 
     const inputBuscar = raiz.querySelector("input");
     const barraCategorias = raiz.querySelector(".chips");
+    const barraSub = raiz.querySelector(".chips-sub");
     const rejilla = raiz.querySelector(".catalogo-rejilla");
 
     inputBuscar.addEventListener("input", () => {
@@ -61,6 +66,18 @@ const catalogoProductos = (() => {
 
     function nombreCategoria(id) {
       return categorias.find(c => c.id === id)?.nombre || "";
+    }
+
+    const principales = () => categorias.filter(c => !c.padre_id);
+    const hijas = id => categorias.filter(c => c.padre_id === id);
+
+    // ¿El producto entra en lo elegido? Una categoría principal incluye a sus
+    // subcategorías; una subcategoría solo a sí misma.
+    function enFiltro(producto) {
+      if (categoriaActual === "todos") return true;
+      if (subcategoriaActual !== "todas") return producto.categoria_id === subcategoriaActual;
+      return producto.categoria_id === categoriaActual
+        || hijas(categoriaActual).some(c => c.id === producto.categoria_id);
     }
 
     function permitido() {
@@ -99,11 +116,13 @@ const catalogoProductos = (() => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "producto producto-gordita";
+      // En la tarjeta solo el guiso; el nombre completo queda para el lector de pantalla.
       btn.innerHTML = `
-        <span class="producto-nombre">${ui.esc(nombre)}</span>
+        <span class="producto-nombre">${ui.esc(guiso.nombre)}</span>
         <span class="producto-pie">
           <span class="producto-precio">${ui.dinero(precio)}</span>
         </span>`;
+      btn.title = nombre;
       btn.setAttribute("aria-label", `Configurar ${nombre}, desde ${ui.dinero(precio)}`);
       btn.addEventListener("click", () => {
         if (!permitido()) return;
@@ -130,34 +149,43 @@ const catalogoProductos = (() => {
 
     // ---------- pintar ----------
 
+    function chip(barra, texto, activo, alElegir) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "chip";
+      btn.innerText = texto;
+      btn.setAttribute("aria-pressed", String(activo));
+      btn.addEventListener("click", () => {
+        alElegir();
+        pintarCategorias();
+        pintarProductos();
+      });
+      barra.appendChild(btn);
+    }
+
     function pintarCategorias() {
       barraCategorias.innerHTML = "";
+      barraSub.innerHTML = "";
 
-      const chip = (id, texto) => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "chip";
-        btn.innerText = texto;
-        btn.setAttribute("aria-pressed", String(categoriaActual === id));
-        btn.addEventListener("click", () => {
-          categoriaActual = id;
-          pintarCategorias();
-          pintarProductos();
-        });
-        barraCategorias.appendChild(btn);
-      };
+      const elegir = id => () => { categoriaActual = id; subcategoriaActual = "todas"; };
 
-      chip("todos", "Todos");
-      categorias.forEach(cat => chip(cat.id, cat.nombre));
+      chip(barraCategorias, "Todos", categoriaActual === "todos", elegir("todos"));
+      principales().forEach(cat => chip(barraCategorias, cat.nombre, categoriaActual === cat.id, elegir(cat.id)));
+
+      // Segunda fila solo si la categoría elegida tiene subcategorías.
+      const subs = categoriaActual === "todos" ? [] : hijas(categoriaActual);
+      barraSub.classList.toggle("oculto", subs.length === 0);
+      if (subs.length === 0) return;
+
+      chip(barraSub, "Todas", subcategoriaActual === "todas", () => { subcategoriaActual = "todas"; });
+      subs.forEach(sub => chip(barraSub, sub.nombre, subcategoriaActual === sub.id, () => { subcategoriaActual = sub.id; }));
     }
 
     function pintarProductos() {
       rejilla.innerHTML = "";
 
       // Al buscar se busca en todo el catálogo, no solo en la categoría.
-      const enCategoria = productos.filter(p =>
-        busqueda || categoriaActual === "todos" || p.categoria_id === categoriaActual
-      );
+      const enCategoria = productos.filter(p => busqueda || enFiltro(p));
 
       let total = 0;
 

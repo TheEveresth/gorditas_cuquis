@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Nueva orden | Gorditas Cuquis</title>
   <link rel="icon" type="image/png" href="favicon.png">
-  <link rel="stylesheet" href="css/01-base.css?v=2026-12-12">
-  <link rel="stylesheet" href="css/02-componentes.css?v=2026-12-12">
-  <link rel="stylesheet" href="css/03-pantallas.css?v=2026-12-12">
+  <link rel="stylesheet" href="css/01-base.css?v=2026-12-12d">
+  <link rel="stylesheet" href="css/02-componentes.css?v=2026-12-12d">
+  <link rel="stylesheet" href="css/03-pantallas.css?v=2026-12-12d">
 </head>
 <body data-pantalla="tomar-orden" data-nav="compacta">
 
@@ -22,6 +22,9 @@
         <p>Captura por paquetes</p>
       </div>
       <div class="topbar-acciones">
+        <button type="button" class="btn btn-secundario oculto" id="btnCancelarEdicion">
+          <span data-icono="cerrar"></span><span>Cancelar</span>
+        </button>
         <button type="button" class="btn btn-contorno" id="btnProductoRapido">
           <span data-icono="rayo"></span><span>Producto rápido</span>
         </button>
@@ -58,11 +61,11 @@
           <div class="orden-cliente">
             <div class="campo">
               <label class="campo-etiqueta" for="nombreCliente">Cliente <span class="requerido">*</span></label>
-              <input type="text" id="nombreCliente" class="entrada" placeholder="Nombre" autocomplete="off">
+              <input type="text" id="nombreCliente" class="entrada" placeholder="Solo letras" autocomplete="off" maxlength="80">
             </div>
             <div class="campo">
               <label class="campo-etiqueta" for="telefonoCliente">Teléfono</label>
-              <input type="tel" id="telefonoCliente" class="entrada" placeholder="Opcional" autocomplete="off">
+              <input type="tel" id="telefonoCliente" class="entrada" placeholder="Opcional, 10 dígitos" autocomplete="off" inputmode="numeric" maxlength="10">
             </div>
           </div>
 
@@ -115,16 +118,16 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
-<script src="js/core/conexion.js?v=2026-12-12"></script>
-<script src="js/core/ui.js?v=2026-12-12"></script>
-<script src="js/core/datos.js?v=2026-12-12"></script>
-<script src="js/core/gordita.js?v=2026-12-12"></script>
-<script src="js/core/catalogo.js?v=2026-12-12"></script>
-<script src="js/core/orden.js?v=2026-12-12"></script>
-<script src="js/core/comanda.js?v=2026-12-12"></script>
-<script src="js/core/sesion.js?v=2026-12-12"></script>
-<script src="js/core/shell.js?v=2026-12-12"></script>
-<script src="js/pantallas/tomar-orden.js?v=2026-12-12"></script>
+<script src="js/core/conexion.js?v=2026-12-12d"></script>
+<script src="js/core/ui.js?v=2026-12-12d"></script>
+<script src="js/core/datos.js?v=2026-12-12d"></script>
+<script src="js/core/gordita.js?v=2026-12-12d"></script>
+<script src="js/core/catalogo.js?v=2026-12-12d"></script>
+<script src="js/core/orden.js?v=2026-12-12d"></script>
+<script src="js/core/comanda.js?v=2026-12-12d"></script>
+<script src="js/core/sesion.js?v=2026-12-12d"></script>
+<script src="js/core/shell.js?v=2026-12-12d"></script>
+<script src="js/pantallas/tomar-orden.js?v=2026-12-12d"></script>
 
 </body>
 </html>

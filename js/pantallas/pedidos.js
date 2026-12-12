@@ -1,14 +1,18 @@
 // Seguimiento de pedidos desde el POS (no es una pantalla de cocina: la
-// cocina trabaja con la comanda impresa). Una sola lista con las órdenes
-// abiertas de mesa y para llevar, en orden de llegada. `pendiente` y
-// `en_produccion` van juntas en "Por preparar"; `listo` aparte. Una orden ya
-// `entregado` no aparece.
+// cocina trabaja con la comanda impresa). Las órdenes abiertas de mesa y para
+// llevar, en orden de llegada, en tres columnas: "Por preparar" (`pendiente`
+// y `en_produccion`), "Comiendo" (`servido`, solo mesas) y "Listas"
+// (`listo`: para llevar lista para entregar, mesa que pidió la cuenta). Una
+// orden ya `entregado` no aparece.
 //
-// Tres cosas distintas que no se mezclan: preparación (Marcar lista), pago
-// (Editar / Cobrar) e impresión (Comanda). Imprimir no cambia ninguna de las
-// otras dos.
+// Cuatro cosas distintas que no se mezclan: preparación (el botón de estado),
+// edición (Editar, en tomar-orden), pago (Cobrar) e impresión (Comanda). Imprimir no cambia ninguna de
+// las otras dos.
 
 let ordenes = [];
+
+// Tarjetas desplegadas: se respetan al repintar (buscar, marcar lista).
+const abiertos = new Set();
 
 const buscador = document.getElementById("buscadorPedidos");
 
@@ -18,7 +22,7 @@ async function cargarOrdenes() {
   const data = await datos.ordenesAbiertasDeCocina();
 
   if (!data) {
-    ["cocinaPorPreparar", "cocinaListos"].forEach(id => {
+    ["cocinaPorPreparar", "cocinaComiendo", "cocinaListos"].forEach(id => {
       document.getElementById(id).innerHTML = ui.vacio("No se pudo cargar", "Revisa la conexión y usa «Actualizar».", "alerta");
     });
     return;
@@ -39,7 +43,7 @@ function pintarOrdenes() {
       const nombre = modeloOrden.cliente(orden).toLowerCase();
       const telefono = (orden.telefono_cliente || "").toLowerCase();
       const origen = modeloOrden.origen(orden).toLowerCase();
-      const folio = ui.folio(orden.id).toLowerCase();
+      const folio = ui.folio(orden).toLowerCase();
 
       return (
         String(numero).includes(textoBusqueda) ||
@@ -54,12 +58,15 @@ function pintarOrdenes() {
     orden.estado_preparacion === "pendiente" || orden.estado_preparacion === "en_produccion"
   );
 
+  const comiendo = filtradas.filter(({ orden }) => orden.estado_preparacion === "servido");
   const listos = filtradas.filter(({ orden }) => orden.estado_preparacion === "listo");
 
   document.getElementById("cuentaPorPreparar").innerText = porPreparar.length;
+  document.getElementById("cuentaComiendo").innerText = comiendo.length;
   document.getElementById("cuentaListos").innerText = listos.length;
 
   pintarGrupo("cocinaPorPreparar", porPreparar, "No hay órdenes por preparar.");
+  pintarGrupo("cocinaComiendo", comiendo, "No hay mesas comiendo.");
   pintarGrupo("cocinaListos", listos, "No hay órdenes listas.");
 }
 
@@ -87,9 +94,12 @@ function itemsHtml(orden) {
 
 function tarjetaHtml(orden, numero) {
   const total = (orden.orden_items || []).reduce((sum, item) => sum + Number(item.cantidad) * Number(item.precio_unitario), 0);
-  const est = modeloOrden.estado(orden.estado_preparacion);
+  const est = modeloOrden.estado(orden.estado_preparacion, orden.tipo);
+  const siguiente = modeloOrden.siguienteEstado(orden);
   const impresa = comandas.estado(orden.id);
   const nombre = modeloOrden.cliente(orden) || "Sin referencia";
+  const piezas = (orden.orden_items || []).reduce((s, item) => s + Number(item.cantidad), 0);
+  const tieneNotaRenglon = (orden.orden_items || []).some(item => item.notas);
 
   return `
     <article class="pedido">
@@ -103,18 +113,27 @@ function tarjetaHtml(orden, numero) {
         </div>
         <div class="pedido-estado">
           <span class="insignia ${est.tono ? `insignia-${est.tono}` : ""}">${ui.esc(est.texto)}</span>
-          <div class="pedido-folio">#${ui.folio(orden.id)}</div>
+          <div class="pedido-folio">#${ui.folio(orden)}</div>
         </div>
       </header>
 
-      ${itemsHtml(orden)}
+      <details class="pedido-detalle" data-orden="${orden.id}" ${abiertos.has(orden.id) ? "open" : ""}>
+        <summary>
+          <span class="flecha">${ui.icono("adelante", "icono-sm")}</span>
+          <span>${piezas} producto${piezas === 1 ? "" : "s"}</span>
+          ${orden.excepciones ? `<span class="insignia insignia-aviso">Excepción</span>` : ""}
+          ${orden.notas || tieneNotaRenglon ? `<span class="insignia insignia-info">Notas</span>` : ""}
+        </summary>
 
-      ${orden.telefono_cliente || orden.excepciones || orden.notas ? `
-        <div class="pedido-notas">
-          ${orden.excepciones ? `<div class="aviso-linea aviso-aviso">${ui.icono("alerta", "icono-sm")}<span><b>Excepción:</b> ${ui.esc(orden.excepciones)}</span></div>` : ""}
-          ${orden.notas ? `<div class="aviso-linea">${ui.icono("nota", "icono-sm")}<span><b>Notas:</b> ${ui.esc(orden.notas)}</span></div>` : ""}
-          ${orden.telefono_cliente ? `<span class="texto-sm texto-tenue">Tel. ${ui.esc(orden.telefono_cliente)}</span>` : ""}
-        </div>` : ""}
+        ${itemsHtml(orden)}
+
+        ${orden.telefono_cliente || orden.excepciones || orden.notas ? `
+          <div class="pedido-notas">
+            ${orden.excepciones ? `<div class="aviso-linea aviso-aviso">${ui.icono("alerta", "icono-sm")}<span><b>Excepción:</b> ${ui.esc(orden.excepciones)}</span></div>` : ""}
+            ${orden.notas ? `<div class="aviso-linea">${ui.icono("nota", "icono-sm")}<span><b>Notas:</b> ${ui.esc(orden.notas)}</span></div>` : ""}
+            ${orden.telefono_cliente ? `<span class="texto-sm texto-tenue">Tel. ${ui.esc(orden.telefono_cliente)}</span>` : ""}
+          </div>` : ""}
+      </details>
 
       <footer class="pedido-pie">
         <span>
@@ -125,9 +144,10 @@ function tarjetaHtml(orden, numero) {
         </span>
         <span class="pedido-acciones">
           <button type="button" class="btn btn-contorno btn-sm btn-icono" data-accion="comanda" data-orden="${orden.id}" aria-label="Comanda de la orden ${numero}" title="Ver o imprimir comanda">${ui.icono("imprimir", "icono-sm")}</button>
-          <button type="button" class="btn btn-secundario btn-sm" data-accion="abrir" data-orden="${orden.id}">Editar / Cobrar</button>
-          ${orden.estado_preparacion !== "listo"
-            ? `<button type="button" class="btn btn-exito btn-sm" data-accion="lista" data-orden="${orden.id}">${ui.icono("check", "icono-sm")}Marcar lista</button>`
+          <a class="btn btn-secundario btn-sm" href="tomar-orden.html?editar=${orden.id}&volver=pedidos">${ui.icono("editar", "icono-sm")}Editar</a>
+          <button type="button" class="btn btn-secundario btn-sm" data-accion="abrir" data-orden="${orden.id}">${ui.icono("dinero", "icono-sm")}Cobrar</button>
+          ${siguiente
+            ? `<button type="button" class="btn btn-exito btn-sm" data-accion="estado" data-estado="${siguiente.valor}" data-orden="${orden.id}">${ui.icono(siguiente.icono, "icono-sm")}${ui.esc(siguiente.texto)}</button>`
             : ""}
         </span>
       </footer>
@@ -148,7 +168,7 @@ document.querySelector(".tablero").addEventListener("click", e => {
 
   const { accion, orden } = btn.dataset;
 
-  if (accion === "lista") ui.ocupado(btn, () => marcarListo(orden));
+  if (accion === "estado") ui.ocupado(btn, () => cambiarEstado(orden, btn.dataset.estado));
   if (accion === "abrir") ui.ocupado(btn, () => abrirOrden(orden));
   if (accion === "comanda") ui.ocupado(btn, async () => {
     await comandas.vistaPrevia(orden);
@@ -156,14 +176,22 @@ document.querySelector(".tablero").addEventListener("click", e => {
   });
 });
 
+document.querySelector(".tablero").addEventListener("toggle", e => {
+  const detalle = e.target.closest?.("details.pedido-detalle");
+  if (!detalle) return;
+  if (detalle.open) abiertos.add(detalle.dataset.orden);
+  else abiertos.delete(detalle.dataset.orden);
+}, true);
+
 document.getElementById("btnActualizar").addEventListener("click", e => ui.ocupado(e.currentTarget, cargarOrdenes));
 
-async function marcarListo(ordenId) {
-  const listo = await datos.marcarOrdenLista(ordenId);
+async function cambiarEstado(ordenId, estado) {
+  const orden = ordenes.find(o => o.id === ordenId);
+  const ok = await datos.cambiarEstadoPreparacion(ordenId, estado);
 
-  if (!listo) return;
+  if (!ok) return;
 
-  ui.toast("Orden marcada como lista", "exito");
+  ui.toast(`Orden #${ui.folio(orden || ordenId)}: ${modeloOrden.estado(estado, orden?.tipo).texto}`, "exito");
   await cargarOrdenes();
 }
 

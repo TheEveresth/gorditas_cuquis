@@ -1,6 +1,15 @@
-// Captura de una orden nueva, por paquetes. Todo vive en el navegador hasta
-// "Guardar orden": ahí se crea la orden, sus paquetes y sus renglones.
+// Captura de una orden, por paquetes. Todo vive en el navegador hasta
+// "Guardar": ahí se escriben la orden, sus paquetes y sus renglones.
 // El catálogo lo pinta js/core/catalogo.js y la gordita la arma gordita.js.
+//
+// Dos modos:
+//   - nueva (tomar-orden.html): crea la orden.
+//   - edición (tomar-orden.html?editar=<id>&volver=pedidos|cuentas|historial):
+//     carga una orden abierta para agregarle productos (plan 015). Lo que ya
+//     estaba se marca `existente`; al guardar se escribe solo la diferencia y
+//     la comanda sale solo con lo agregado.
+//     Regla del negocio: un renglón ya cobrado no se resta ni se quita, y si
+//     la orden ya se sirvió (o está lista) nada de lo que ya estaba se resta.
 
 // ==========================
 // ESTADO
@@ -12,6 +21,13 @@ let paquetes = [];
 let paqueteActivoId = null;
 let tipoPedido = "para_llevar";
 let consecutivo = 0;
+
+// Modo edición: null en una orden nueva. Si no:
+// { orden, mesa, servida, original: Map(itemDbId -> cantidad), eliminados: [], paquetesEliminados: [], volver }
+let edicion = null;
+
+// La orden ya se sirvió o está lista para entregar o cobrar.
+const SERVIDA = ["servido", "listo", "entregado"];
 
 const $ = id => document.getElementById(id);
 
@@ -93,6 +109,24 @@ function actualizarIndicadorExtra() {
 
 ["excepciones", "notas"].forEach(id => $(id).addEventListener("input", actualizarIndicadorExtra));
 
+// Nombre: solo letras (con acentos y ñ) y espacios. Teléfono: solo dígitos,
+// máximo 10. Se limpia al escribir o pegar; la regla vive en estas dos líneas.
+const NO_LETRA = /[^\p{L}\p{M}\s]/gu;
+const NO_DIGITO = /\D/g;
+const TELEFONO_MAX = 10;
+
+function limpiarCampo(input, patron, maximo) {
+  const limpio = input.value.replace(patron, "").slice(0, maximo || undefined);
+  if (limpio !== input.value) {
+    const pos = input.selectionStart - (input.value.length - limpio.length);
+    input.value = limpio;
+    input.setSelectionRange(Math.max(0, pos), Math.max(0, pos));
+  }
+}
+
+$("nombreCliente").addEventListener("input", () => limpiarCampo($("nombreCliente"), NO_LETRA));
+$("telefonoCliente").addEventListener("input", () => limpiarCampo($("telefonoCliente"), NO_DIGITO, TELEFONO_MAX));
+
 ["nombreCliente", "mesaSelect"].forEach(id => {
   $(id).addEventListener("input", () => $(id).removeAttribute("aria-invalid"));
 });
@@ -114,6 +148,44 @@ function crearPaquete() {
   paqueteActivoId = paquete.idLocal;
 
   pintar();
+}
+
+// ---------- reglas de la edición ----------
+
+// ¿Se le puede quitar una pieza? Lo nuevo siempre; lo cobrado nunca; lo que ya
+// estaba en una orden servida, solo hasta la cantidad que tenía al abrirla
+// (deshacer lo que se acaba de sumar).
+function puedeRestar(item) {
+  if (!item.existente) return true;
+  if (item.pagado) return false;
+  if (edicion?.servida) return item.cantidad > item.cantidadOriginal;
+  return true;
+}
+
+function puedeQuitar(item) {
+  return !item.existente || (!item.pagado && !edicion?.servida);
+}
+
+// Sumar a un renglón cobrado lo dejaría cobrado con más piezas: no se puede.
+function puedeSumar(item) {
+  return !item.pagado;
+}
+
+function puedeDescartarPaquete(paquete) {
+  return paquete.items.every(puedeQuitar);
+}
+
+// Lo que se agregó o se sumó desde que se abrió la edición.
+function hayAgregados() {
+  return paquetes.some(p => p.items.some(i => !i.existente || i.cantidad > i.cantidadOriginal));
+}
+
+function hayCambios() {
+  if (!edicion) return paquetes.some(p => p.items.length > 0);
+  return hayAgregados()
+    || edicion.eliminados.length > 0
+    || edicion.paquetesEliminados.length > 0
+    || paquetes.some(p => p.items.some(i => i.existente && i.cantidad !== i.cantidadOriginal));
 }
 
 function obtenerPaqueteActivo() {
@@ -150,6 +222,54 @@ function pintarPaquetes() {
 
 $("btnNuevoPaquete").addEventListener("click", crearPaquete);
 
+// Descartar un paquete creado por accidente o cancelado por el cliente. Si tenía
+// productos, se confirma. Los que quedan se vuelven a numerar (todavía no se
+// ha guardado nada) y siempre queda al menos uno para seguir capturando.
+async function descartarPaquete(idLocal) {
+  const paquete = paquetes.find(p => p.idLocal === idLocal);
+  if (!paquete) return;
+
+  const piezas = paquete.items.reduce((s, i) => s + i.cantidad, 0);
+
+  if (!puedeDescartarPaquete(paquete)) {
+    ui.toast(edicion?.servida
+      ? "Este paquete ya se sirvió: no se puede descartar"
+      : "Este paquete tiene productos cobrados: no se puede descartar", "aviso");
+    return;
+  }
+
+  if (piezas > 0) {
+    const ok = await ui.confirmar(`${paquete.nombre} tiene ${piezas} producto${piezas === 1 ? "" : "s"} (${ui.dinero(paquete.items.reduce((s, i) => s + i.cantidad * i.precio_unitario, 0))}). Se quitará de la orden.`, {
+      titulo: `¿Descartar ${paquete.nombre}?`,
+      aceptar: "Descartar",
+      peligro: true
+    });
+    if (!ok) return;
+  }
+
+  paquetes = paquetes.filter(p => p.idLocal !== idLocal);
+
+  if (edicion) {
+    // Lo que ya estaba en la base se borra al guardar. Los nombres de los
+    // paquetes guardados no se tocan: la cocina ya los tiene en su comanda.
+    paquete.items.filter(i => i.existente).forEach(i => edicion.eliminados.push(i.dbId));
+    if (paquete.dbId) edicion.paquetesEliminados.push(paquete.dbId);
+  } else {
+    paquetes.forEach((p, i) => { p.nombre = `Paquete ${i + 1}`; });
+  }
+
+  if (paquetes.length === 0) {
+    crearPaquete();
+    return;
+  }
+
+  if (paqueteActivoId === idLocal) {
+    paqueteActivoId = paquetes[paquetes.length - 1].idLocal;
+  }
+
+  pintar();
+}
+
 // ==========================
 // CARRITO POR PAQUETE
 // ==========================
@@ -162,7 +282,8 @@ function agregarAlPaqueteActivo(producto) {
 
   if (!paquete) return;
 
-  const itemExistente = paquete.items.find(item => item.producto_id === producto.id && !item.esRapido && !item.modificadores);
+  const itemExistente = paquete.items.find(item =>
+    item.producto_id === producto.id && !item.esRapido && !item.modificadores && !item.conModificadores && puedeSumar(item));
 
   if (itemExistente) {
     itemExistente.cantidad += 1;
@@ -252,10 +373,14 @@ function cambiarCantidad(paqueteId, itemId, delta) {
   const item = paquete?.items.find(i => i.id === itemId);
   if (!item) return;
 
+  if (delta > 0 && !puedeSumar(item)) return;
+  if (delta < 0 && !puedeRestar(item)) return;
+  if (delta < 0 && item.cantidad + delta <= 0 && !puedeQuitar(item)) return;
+
   item.cantidad += delta;
 
   if (item.cantidad <= 0) {
-    paquete.items = paquete.items.filter(i => i.id !== itemId);
+    quitarDelPaquete(paquete, item);
   }
 
   pintar();
@@ -263,10 +388,16 @@ function cambiarCantidad(paqueteId, itemId, delta) {
 
 function eliminarProducto(paqueteId, itemId) {
   const paquete = paquetes.find(p => p.idLocal === paqueteId);
-  if (!paquete) return;
+  const item = paquete?.items.find(i => i.id === itemId);
+  if (!item || !puedeQuitar(item)) return;
 
-  paquete.items = paquete.items.filter(i => i.id !== itemId);
+  quitarDelPaquete(paquete, item);
   pintar();
+}
+
+function quitarDelPaquete(paquete, item) {
+  paquete.items = paquete.items.filter(i => i.id !== item.id);
+  if (item.existente) edicion.eliminados.push(item.dbId);
 }
 
 async function vaciarCarrito() {
@@ -292,11 +423,19 @@ $("btnVaciar").addEventListener("click", vaciarCarrito);
 function renglonHtml(paquete, item) {
   const total = item.cantidad * item.precio_unitario;
   const ids = `data-paquete="${paquete.idLocal}" data-item="${item.id}"`;
+  const sumado = item.existente && item.cantidad > item.cantidadOriginal;
+
+  // En edición se distingue lo nuevo de lo que ya estaba.
+  let insignia = "";
+  if (item.pagado) insignia = `<span class="insignia insignia-exito">${ui.icono("check", "icono-sm")}Pagado</span>`;
+  else if (edicion && !item.existente) insignia = `<span class="insignia insignia-marca">Nuevo</span>`;
+  else if (sumado) insignia = `<span class="insignia insignia-marca">+${item.cantidad - item.cantidadOriginal} nuevo${item.cantidad - item.cantidadOriginal === 1 ? "" : "s"}</span>`;
 
   return `
-    <div class="renglon">
+    <div class="renglon ${item.pagado ? "pagado" : ""}">
       <div>
         <div class="renglon-nombre">${ui.esc(item.nombre)}</div>
+        ${insignia}
         ${item.esRapido ? `<span class="insignia insignia-sin-punto">Producto rápido</span>` : ""}
       </div>
       <div class="renglon-importe">
@@ -306,13 +445,13 @@ function renglonHtml(paquete, item) {
       ${item.detalle ? `<div class="renglon-detalle">${detalleHtml(item)}</div>` : ""}
       <div class="renglon-controles">
         <div class="cantidad" role="group" aria-label="Cantidad de ${ui.esc(item.nombre)}">
-          <button type="button" data-accion="menos" ${ids} aria-label="Uno menos">${ui.icono("menos", "icono-sm")}</button>
+          <button type="button" data-accion="menos" ${ids} aria-label="Uno menos" ${puedeRestar(item) ? "" : "disabled"}>${ui.icono("menos", "icono-sm")}</button>
           <span>${item.cantidad}</span>
-          <button type="button" data-accion="mas" ${ids} aria-label="Uno más">${ui.icono("mas", "icono-sm")}</button>
+          <button type="button" data-accion="mas" ${ids} aria-label="Uno más" ${puedeSumar(item) ? "" : "disabled"}>${ui.icono("mas", "icono-sm")}</button>
         </div>
         <span class="separador"></span>
         ${item.seleccion ? `<button type="button" class="btn btn-fantasma btn-sm" data-accion="editar" ${ids}>${ui.icono("editar", "icono-sm")}Editar</button>` : ""}
-        <button type="button" class="btn btn-fantasma btn-sm btn-icono" data-accion="eliminar" ${ids} aria-label="Eliminar ${ui.esc(item.nombre)}">${ui.icono("borrar", "icono-sm")}</button>
+        ${puedeQuitar(item) ? `<button type="button" class="btn btn-fantasma btn-sm btn-icono" data-accion="eliminar" ${ids} aria-label="Eliminar ${ui.esc(item.nombre)}">${ui.icono("borrar", "icono-sm")}</button>` : ""}
       </div>
     </div>`;
 }
@@ -339,11 +478,14 @@ function pintarCarrito() {
 
     return `
       <section class="paquete ${activo ? "activo" : ""}">
-        <button type="button" class="paquete-cabecera" data-accion="activar" data-paquete="${paquete.idLocal}" aria-pressed="${activo}">
-          <span class="paquete-titulo">${ui.icono("paquete", "icono-sm")}${ui.esc(paquete.nombre)}
-            ${activo ? `<span class="insignia insignia-marca">Activo</span>` : ""}</span>
-          <span class="importe">${ui.dinero(totalPaquete)}</span>
-        </button>
+        <div class="paquete-cabecera">
+          <button type="button" class="paquete-activar" data-accion="activar" data-paquete="${paquete.idLocal}" aria-pressed="${activo}">
+            <span class="paquete-titulo">${ui.icono("paquete", "icono-sm")}${ui.esc(paquete.nombre)}
+              ${activo ? `<span class="insignia insignia-marca">Activo</span>` : ""}</span>
+            <span class="importe">${ui.dinero(totalPaquete)}</span>
+          </button>
+          ${puedeDescartarPaquete(paquete) ? `<button type="button" class="btn btn-fantasma btn-sm btn-icono" data-accion="descartar" data-paquete="${paquete.idLocal}" aria-label="Descartar ${ui.esc(paquete.nombre)}" title="Descartar paquete">${ui.icono("borrar", "icono-sm")}</button>` : ""}
+        </div>
         ${paquete.items.length === 0
           ? `<div class="paquete-vacio">Sin productos. ${activo ? "Elige del catálogo." : "Tócalo para activarlo."}</div>`
           : paquete.items.map(item => renglonHtml(paquete, item)).join("")}
@@ -358,6 +500,7 @@ $("carrito").addEventListener("click", e => {
   const { accion, paquete, item } = btn.dataset;
 
   if (accion === "activar") cambiarPaqueteActivo(paquete);
+  if (accion === "descartar") descartarPaquete(paquete);
   if (accion === "mas") cambiarCantidad(paquete, item, 1);
   if (accion === "menos") cambiarCantidad(paquete, item, -1);
   if (accion === "eliminar") eliminarProducto(paquete, item);
@@ -435,6 +578,8 @@ function marcarInvalido(id, mensaje) {
 }
 
 async function guardarOrden() {
+  if (edicion) return guardarCambios();
+
   const tieneProductos = paquetes.some(paquete => paquete.items.length > 0);
 
   if (!tieneProductos) {
@@ -443,7 +588,7 @@ async function guardarOrden() {
   }
 
   const tipo = tipoPedido;
-  const nombreCliente = $("nombreCliente").value.trim();
+  const nombreCliente = $("nombreCliente").value.replace(/\s+/g, " ").trim();
   const telefonoCliente = $("telefonoCliente").value.trim();
   const excepciones = $("excepciones").value.trim();
   const notas = $("notas").value.trim();
@@ -505,20 +650,12 @@ async function guardarOrden() {
   paquetes = [];
   paqueteActivoId = null;
 
-  // La comanda sale de la orden ya guardada, no de este carrito.
-  const accion = await ui.dialogo({
-    titulo: "Orden guardada",
-    mensaje: `Folio #${ui.folio(orden.id)} · ${tipo === "local" ? "En mesa" : "Para llevar"} · ${ui.dinero(total)}`,
-    tono: "exito",
-    acciones: [
-      { texto: "Continuar sin imprimir", valor: "seguir", clase: "btn-secundario" },
-      { texto: "Imprimir comanda", valor: "imprimir", clase: "btn-primario", icono: "imprimir" }
-    ]
+  // La comanda sale de la orden ya guardada, no de este carrito: se relee de
+  // la base y se muestra la vista previa, igual que en una reimpresión.
+  await comandas.vistaPrevia(orden.id, {
+    titulo: `Orden guardada · #${ui.folio(orden)}`,
+    cerrar: "Continuar sin imprimir"
   });
-
-  if (accion === "imprimir") {
-    await comandas.imprimir(orden.id);
-  }
 
   if (tipo === "local") {
     const mesaSeleccionada = await datos.mesaPorId(mesaId);
@@ -533,18 +670,19 @@ async function guardarOrden() {
   window.location.href = "pedidos.html";
 }
 
-// Devuelve true si se guardaron todos los paquetes y renglones.
+// Guarda los renglones NUEVOS (no `existente`) de cada paquete; un paquete
+// que ya está en la base (`dbId`) se reutiliza. Devuelve true si se guardó todo.
 async function guardarRenglones(orden) {
   for (const paquete of paquetes) {
-    if (paquete.items.length === 0) continue;
+    const nuevos = paquete.items.filter(item => !item.existente);
+    if (nuevos.length === 0) continue;
 
-    const paqueteGuardado = await datos.crearPaquete(
-      orden.id,
-      paquete.nombre,
-      "La orden se creó, pero hubo error al guardar paquetes"
-    );
+    const paqueteGuardado = paquete.dbId
+      ? { id: paquete.dbId }
+      : await datos.crearPaquete(orden.id, paquete.nombre, "Hubo un error al guardar un paquete");
 
     if (!paqueteGuardado) return false;
+    paquete.dbId = paqueteGuardado.id;
 
     const renglon = item => ({
       orden_id: orden.id,
@@ -556,13 +694,13 @@ async function guardarRenglones(orden) {
       notas: item.notas || null
     });
 
-    const planos = paquete.items.filter(item => !item.modificadores);
-    const conModificadores = paquete.items.filter(item => item.modificadores);
+    const planos = nuevos.filter(item => !item.modificadores);
+    const conModificadores = nuevos.filter(item => item.modificadores);
 
     if (planos.length > 0) {
       const guardados = await datos.agregarItems(
         planos.map(renglon),
-        "La orden se creó, pero hubo error al guardar productos"
+        "Hubo un error al guardar productos"
       );
 
       if (!guardados) return false;
@@ -573,7 +711,7 @@ async function guardarRenglones(orden) {
       const guardado = await datos.agregarItemConModificadores(
         renglon(item),
         item.modificadores,
-        "La orden se creó, pero hubo error al guardar una gordita"
+        "Hubo un error al guardar una gordita"
       );
 
       if (!guardado) return false;
@@ -587,16 +725,247 @@ $("btnGuardar").addEventListener("click", e => ui.ocupado(e.currentTarget, guard
 
 // Salir con productos sin guardar pide confirmación del navegador.
 window.addEventListener("beforeunload", e => {
-  if (paquetes.some(p => p.items.length > 0)) {
+  if (hayCambios()) {
     e.preventDefault();
     e.returnValue = "";
   }
 });
 
 // ==========================
+// EDITAR UNA ORDEN ABIERTA
+// ==========================
+
+const VOLVER = { pedidos: "pedidos.html", cuentas: "cuentas.html", historial: "historial.html", pos: "pos.html" };
+
+async function iniciarEdicion(ordenId) {
+  const [orden, guardados] = await Promise.all([
+    datos.ordenPorId(ordenId, "No se pudo abrir la orden para editarla"),
+    datos.paquetesDeOrden(ordenId)
+  ]);
+
+  if (!orden || !guardados) {
+    $("carrito").innerHTML = ui.vacio("No se pudo abrir la orden", "Regresa a Pedidos e inténtalo de nuevo.", "alerta");
+    return;
+  }
+
+  if (orden.estado !== "abierta") {
+    await ui.alerta("Esta orden ya está cobrada o cancelada: no se puede editar.", { titulo: "Orden cerrada", tono: "aviso" });
+    window.location.href = "historial.html";
+    return;
+  }
+
+  const mesa = orden.tipo === "local" && orden.mesa_id ? await datos.mesaPorId(orden.mesa_id) : null;
+  const volver = new URLSearchParams(window.location.search).get("volver");
+
+  edicion = {
+    orden,
+    mesa,
+    servida: SERVIDA.includes(orden.estado_preparacion),
+    original: new Map(),
+    eliminados: [],
+    paquetesEliminados: [],
+    volver: VOLVER[volver] || (mesa ? "cuentas.html" : "pedidos.html")
+  };
+
+  // Lo guardado, con el mismo formato que lo capturado aquí.
+  paquetes = guardados.map(p => ({
+    idLocal: `db_${p.id}`,
+    dbId: p.id,
+    nombre: p.nombre,
+    items: (p.orden_items || []).map(item => {
+      const r = modeloOrden.renglon(item);
+      edicion.original.set(item.id, Number(item.cantidad));
+      return {
+        id: `item_${item.id}`,
+        dbId: item.id,
+        existente: true,
+        cantidadOriginal: Number(item.cantidad),
+        pagado: Boolean(item.pagado),
+        producto_id: item.producto_id,
+        nombre: r.nombre,
+        detalle: [modeloOrden.detalle(r), r.nota ? `Nota: ${r.nota}` : ""].filter(Boolean).join(" · "),
+        conModificadores: (item.orden_item_modificadores || []).length > 0,
+        notas: item.notas || null,
+        cantidad: Number(item.cantidad),
+        precio_unitario: Number(item.precio_unitario),
+        esRapido: !item.producto_id
+      };
+    })
+  }));
+
+  consecutivo = paquetes.length;
+
+  // Lo nuevo va al último paquete (lo más común: "agrégale dos refrescos");
+  // para separarlo, «+ Paquete».
+  if (paquetes.length === 0) crearPaquete();
+  paqueteActivoId = paquetes[paquetes.length - 1].idLocal;
+
+  // Cabecera y datos del cliente.
+  document.querySelector(".topbar-titulo h1").innerText = `Editar orden #${ui.folio(orden)}`;
+  document.querySelector(".topbar-titulo p").innerText = edicion.servida
+    ? "Ya se sirvió: solo se pueden agregar productos"
+    : "Agrega o ajusta productos; se guardan al confirmar";
+  document.title = `Editar orden #${ui.folio(orden)} | Gorditas Cuquis`;
+
+  $("nombreCliente").value = orden.nombre_cliente || orden.referencia || "";
+  $("telefonoCliente").value = orden.telefono_cliente || "";
+  $("excepciones").value = orden.excepciones || "";
+  $("notas").value = orden.notas || "";
+  actualizarIndicadorExtra();
+
+  // El tipo y la mesa no se cambian al editar.
+  await cargarMesas();
+  if (mesa) $("mesaSelect").value = mesa.id;
+  cambiarTipoPedido(orden.tipo === "local" ? "local" : "para_llevar");
+  $("tipoPedido").querySelectorAll("button").forEach(b => { b.disabled = true; });
+  $("mesaSelect").disabled = true;
+
+  $("btnVaciar").classList.add("oculto");
+  $("btnGuardar").querySelector("span:last-child").innerText = "Guardar cambios";
+  $("btnCancelarEdicion").classList.remove("oculto");
+
+  pintar();
+}
+
+$("btnCancelarEdicion").addEventListener("click", async () => {
+  if (hayCambios()) {
+    const ok = await ui.confirmar("Los cambios que no guardaste se pierden.", {
+      titulo: "¿Salir sin guardar?",
+      aceptar: "Salir sin guardar",
+      peligro: true
+    });
+    if (!ok) return;
+    edicion.eliminados = [];
+    edicion.paquetesEliminados = [];
+    paquetes = [];
+  }
+  salirDeEdicion();
+});
+
+// Cuentas y Cobro leen su contexto de localStorage: se deja listo antes de salir.
+function salirDeEdicion() {
+  const { volver, orden, mesa } = edicion;
+  if (mesa) localStorage.setItem("mesa", JSON.stringify(mesa));
+  if (volver === "pos.html") localStorage.setItem("ordenActual", JSON.stringify({ id: orden.id }));
+  window.location.href = volver;
+}
+
+// Escribe solo la diferencia con lo que había. No es una sola transacción
+// (como el alta): si algo falla a la mitad se avisa y se manda a revisar la
+// orden, que nunca queda duplicada.
+async function guardarCambios() {
+  const nombreCliente = $("nombreCliente").value.replace(/\s+/g, " ").trim();
+
+  if (!nombreCliente) {
+    marcarInvalido("nombreCliente", "Ingresa el nombre del cliente");
+    return;
+  }
+
+  if (!paquetes.some(p => p.items.length > 0)) {
+    ui.toast("La orden no puede quedar sin productos", "aviso");
+    return;
+  }
+
+  const { orden } = edicion;
+  const agregados = hayAgregados();
+  let completo = true;
+
+  // 1. Lo que se quitó y lo que cambió de cantidad.
+  for (const dbId of edicion.eliminados) {
+    completo = await datos.eliminarItem(dbId) && completo;
+  }
+
+  for (const paquete of paquetes) {
+    for (const item of paquete.items) {
+      if (item.existente && item.cantidad !== item.cantidadOriginal) {
+        completo = await datos.cambiarCantidadItem(item.dbId, item.cantidad, "Error al cambiar una cantidad") && completo;
+      }
+    }
+  }
+
+  for (const paqueteId of edicion.paquetesEliminados) {
+    completo = await datos.eliminarPaquete(paqueteId) && completo;
+  }
+
+  // 2. Lo nuevo.
+  completo = await guardarRenglones(orden) && completo;
+
+  // 3. Datos de la orden y total. Si se agregó algo a una orden ya servida,
+  //    vuelve a "por preparar": la cocina tiene trabajo otra vez.
+  const total = calcularTotal();
+  const campos = {
+    referencia: nombreCliente,
+    nombre_cliente: nombreCliente,
+    telefono_cliente: $("telefonoCliente").value.trim() || null,
+    excepciones: $("excepciones").value.trim() || null,
+    notas: $("notas").value.trim() || null,
+    subtotal: total,
+    total
+  };
+  if (agregados && edicion.servida) {
+    campos.estado_preparacion = orden.tipo === "local" ? "pendiente" : "en_produccion";
+  }
+  completo = await datos.actualizarOrden(orden.id, campos) && completo;
+
+  // Ya no hay nada sin guardar: que el navegador no pregunte al salir.
+  paquetes = [];
+  edicion.eliminados = [];
+  edicion.paquetesEliminados = [];
+
+  if (!completo) {
+    await ui.alerta("Algunos cambios no se guardaron. Revisa la orden antes de cobrarla o de volver a editarla.", {
+      titulo: "Cambios incompletos", tono: "aviso", aceptar: "Revisar"
+    });
+    salirDeEdicion();
+    return;
+  }
+
+  if (agregados) {
+    await imprimirAgregado(orden);
+  } else {
+    ui.toast("Cambios guardados", "exito");
+  }
+
+  salirDeEdicion();
+}
+
+// La comanda de una edición lleva SOLO lo agregado: los renglones nuevos y lo
+// que se sumó a los que ya estaban. Sale de la orden ya guardada, comparada
+// con lo que había al abrirla.
+async function imprimirAgregado(orden) {
+  const guardados = await datos.paquetesDeOrden(orden.id);
+  if (!guardados) return;
+
+  const soloAgregado = guardados.map(p => ({
+    nombre: p.nombre,
+    orden_items: (p.orden_items || [])
+      .map(item => {
+        const antes = edicion.original.get(item.id) || 0;
+        return { ...item, cantidad: Number(item.cantidad) - antes };
+      })
+      .filter(item => item.cantidad > 0)
+  }));
+
+  const modelo = modeloOrden.paraCocina(orden, soloAgregado, edicion.mesa);
+  if (modelo.paquetes.length === 0) return;
+
+  await comandas.vistaPreviaAgregado(modelo, {
+    titulo: `Cambios guardados · #${ui.folio(orden)}`,
+    cerrar: "Continuar sin imprimir"
+  });
+}
+
+// ==========================
 // INICIO
 // ==========================
 
-crearPaquete();
-cargarMesas();
+const ordenAEditar = new URLSearchParams(window.location.search).get("editar");
+
+if (ordenAEditar) {
+  iniciarEdicion(ordenAEditar);
+} else {
+  crearPaquete();
+  cargarMesas();
+}
+
 catalogo.cargar();

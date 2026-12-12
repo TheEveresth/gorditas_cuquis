@@ -39,10 +39,10 @@ async function cargarOrden() {
 function mostrarDatosCliente() {
   const nombre = orden.nombre_cliente || orden.referencia || "Sin nombre";
   const origen = modeloOrden.origen(orden, mesa);
-  const est = modeloOrden.estado(orden.estado_preparacion);
+  const est = modeloOrden.estado(orden.estado_preparacion, orden.tipo);
 
   $("tituloCuenta").innerText = orden.tipo === "para_llevar" ? `Para llevar · ${nombre}` : `${origen} · ${nombre}`;
-  $("subtituloCuenta").innerText = `Folio #${ui.folio(orden.id)} · abierta a las ${ui.hora(orden.created_at)}`;
+  $("subtituloCuenta").innerText = `Orden #${ui.folio(orden)} · abierta a las ${ui.hora(orden.created_at)}`;
 
   $("cuentaEncabezado").innerHTML = `
     <span class="insignia insignia-marca">${ui.icono(orden.tipo === "local" ? "mesa" : "bolsa", "icono-sm")}${ui.esc(origen)}</span>
@@ -279,8 +279,15 @@ function detalleHtml(item) {
   return partes.join(" · ");
 }
 
+// Regla del negocio (plan 015): en una orden ya servida o lista no se resta
+// ni se quita nada; solo se puede agregar.
+function ordenServida() {
+  return ["servido", "listo"].includes(orden?.estado_preparacion);
+}
+
 function renglonHtml(paquete, item) {
   const ids = `data-paquete="${paquete.id}" data-item="${item.item_id}"`;
+  const servida = ordenServida();
   const bloqueado = item.pagado ? "disabled" : "";
 
   return `
@@ -289,7 +296,7 @@ function renglonHtml(paquete, item) {
         ${item.seleccionado ? "checked" : ""} ${bloqueado}
         aria-label="Cobrar ${ui.esc(item.nombre)}">
       <div>
-        <div class="renglon-nombre">${item.cantidad} × ${ui.esc(item.nombre)}</div>
+        <div class="renglon-nombre">${item.cantidad} × ${ui.esc(item.vista.nombre)}</div>
         ${item.pagado ? `<span class="insignia insignia-exito">${ui.icono("check", "icono-sm")}Pagado</span>` : ""}
         ${item.esRapido ? `<span class="insignia insignia-sin-punto">Producto rápido</span>` : ""}
       </div>
@@ -301,12 +308,12 @@ function renglonHtml(paquete, item) {
       ${item.pagado ? "" : `
       <div class="renglon-controles">
         <div class="cantidad" role="group" aria-label="Cantidad de ${ui.esc(item.nombre)}">
-          <button type="button" data-accion="menos" ${ids} aria-label="Uno menos">${ui.icono("menos", "icono-sm")}</button>
+          <button type="button" data-accion="menos" ${ids} aria-label="Uno menos" ${servida ? "disabled" : ""}>${ui.icono("menos", "icono-sm")}</button>
           <span>${item.cantidad}</span>
           <button type="button" data-accion="mas" ${ids} aria-label="Uno más">${ui.icono("mas", "icono-sm")}</button>
         </div>
         <span class="separador"></span>
-        <button type="button" class="btn btn-fantasma btn-sm btn-icono" data-accion="eliminar" ${ids} aria-label="Eliminar ${ui.esc(item.nombre)}">${ui.icono("borrar", "icono-sm")}</button>
+        ${servida ? "" : `<button type="button" class="btn btn-fantasma btn-sm btn-icono" data-accion="eliminar" ${ids} aria-label="Eliminar ${ui.esc(item.nombre)}">${ui.icono("borrar", "icono-sm")}</button>`}
       </div>`}
     </div>`;
 }
@@ -325,11 +332,13 @@ function pintarCarrito() {
 
     return `
       <section class="paquete ${activo ? "activo" : ""}">
-        <button type="button" class="paquete-cabecera" data-accion="activar" data-paquete="${paquete.id}" aria-pressed="${activo}">
-          <span class="paquete-titulo">${ui.icono("paquete", "icono-sm")}${ui.esc(paquete.nombre)}
-            ${activo ? `<span class="insignia insignia-marca">Activo</span>` : ""}</span>
-          <span class="importe">${ui.dinero(totalPaquete)}</span>
-        </button>
+        <div class="paquete-cabecera">
+          <button type="button" class="paquete-activar" data-accion="activar" data-paquete="${paquete.id}" aria-pressed="${activo}">
+            <span class="paquete-titulo">${ui.icono("paquete", "icono-sm")}${ui.esc(paquete.nombre)}
+              ${activo ? `<span class="insignia insignia-marca">Activo</span>` : ""}</span>
+            <span class="importe">${ui.dinero(totalPaquete)}</span>
+          </button>
+        </div>
         ${paquete.items.length === 0
           ? `<div class="paquete-vacio">Sin productos.</div>`
           : paquete.items.map(item => renglonHtml(paquete, item)).join("")}
@@ -401,7 +410,7 @@ async function sumarProducto(paqueteId, itemId) {
 async function restarProducto(paqueteId, itemId) {
   const item = buscarItem(paqueteId, itemId);
 
-  if (!item || item.pagado) return;
+  if (!item || item.pagado || ordenServida()) return;
 
   if (item.cantidad <= 1) {
     await eliminarProducto(paqueteId, itemId);
@@ -418,7 +427,7 @@ async function restarProducto(paqueteId, itemId) {
 async function eliminarProducto(paqueteId, itemId) {
   const item = buscarItem(paqueteId, itemId);
 
-  if (!item || item.pagado) return;
+  if (!item || item.pagado || ordenServida()) return;
 
   const confirmar = await ui.confirmar(`${item.cantidad} × ${item.nombre} (${ui.dinero(item.total)}) se quitará de la cuenta.`, {
     titulo: "¿Eliminar este producto?",
@@ -573,10 +582,21 @@ async function guardarVenta() {
   if (resultado.cerrada) {
     localStorage.removeItem("ordenActual");
 
-    await ui.alerta(
-      `Se cobraron ${ui.dinero(resultado.total_cobrado ?? totalSeleccionado)}${cambio > 0 ? `. Cambio: ${ui.dinero(cambio)}` : ""}.`,
-      { titulo: "Cuenta cobrada completamente", tono: "exito", aceptar: "Continuar" }
-    );
+    const mensaje = `Se cobraron ${ui.dinero(resultado.total_cobrado ?? totalSeleccionado)}${cambio > 0 ? `. Cambio: ${ui.dinero(cambio)}` : ""}.`;
+
+    // El ticket sale de la base ya cobrada. Lo recibido solo se conoce ahora.
+    const ticket = await tickets.vistaPrevia(ordenActual.id, {
+      titulo: "Cuenta cobrada completamente",
+      mensaje,
+      cerrar: "Continuar sin ticket",
+      cobro: metodo === "efectivo" ? { recibido, cambio } : null,
+      atendio: empleado.nombre
+    });
+
+    // Si no se pudo ni leer la orden, al menos se avisa lo cobrado.
+    if (ticket === "error") {
+      await ui.alerta(mensaje, { titulo: "Cuenta cobrada completamente", tono: "exito", aceptar: "Continuar" });
+    }
 
     window.location.href = mesa ? "cuentas.html" : "pedidos.html";
     return;
@@ -593,6 +613,11 @@ $("btnCobrar").addEventListener("click", e => ui.ocupado(e.currentTarget, guarda
 // ==========================
 // COMANDA
 // ==========================
+
+// Editar en la pantalla de captura: ahí lo agregado sale en su propia comanda.
+$("btnEditarPedido").addEventListener("click", () => {
+  window.location.href = `tomar-orden.html?editar=${ordenActual.id}&volver=pos`;
+});
 
 $("btnComanda").addEventListener("click", e => ui.ocupado(e.currentTarget, async () => {
   await comandas.vistaPrevia(ordenActual.id);

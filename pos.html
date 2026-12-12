@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Cobro | Gorditas Cuquis</title>
   <link rel="icon" type="image/png" href="favicon.png">
-  <link rel="stylesheet" href="css/01-base.css?v=2026-12-12">
-  <link rel="stylesheet" href="css/02-componentes.css?v=2026-12-12">
-  <link rel="stylesheet" href="css/03-pantallas.css?v=2026-12-12">
+  <link rel="stylesheet" href="css/01-base.css?v=2026-12-12d">
+  <link rel="stylesheet" href="css/02-componentes.css?v=2026-12-12d">
+  <link rel="stylesheet" href="css/03-pantallas.css?v=2026-12-12d">
 </head>
 <body data-pantalla="pos" data-nav="compacta">
 
@@ -25,6 +25,9 @@
         <p id="subtituloCuenta">Editar y cobrar</p>
       </div>
       <div class="topbar-acciones">
+        <button type="button" class="btn btn-contorno" id="btnEditarPedido">
+          <span data-icono="editar"></span><span>Editar pedido</span>
+        </button>
         <button type="button" class="btn btn-contorno" id="btnComanda">
           <span data-icono="imprimir"></span><span>Comanda</span>
         </button>
@@ -82,7 +85,6 @@
             <div class="segmentado" role="group" aria-label="Método de pago" id="metodoPago">
               <button type="button" data-metodo="efectivo" aria-pressed="true"><span data-icono="dinero"></span>Efectivo</button>
               <button type="button" data-metodo="tarjeta" aria-pressed="false"><span data-icono="tarjeta"></span>Tarjeta</button>
-              <button type="button" data-metodo="transferencia" aria-pressed="false"><span data-icono="transferencia"></span>Transferencia</button>
             </div>
             <div class="pago-linea" id="grupoRecibido">
               <label class="campo-etiqueta" for="recibido">Recibido</label>
@@ -108,16 +110,17 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
-<script src="js/core/conexion.js?v=2026-12-12"></script>
-<script src="js/core/ui.js?v=2026-12-12"></script>
-<script src="js/core/datos.js?v=2026-12-12"></script>
-<script src="js/core/gordita.js?v=2026-12-12"></script>
-<script src="js/core/catalogo.js?v=2026-12-12"></script>
-<script src="js/core/orden.js?v=2026-12-12"></script>
-<script src="js/core/comanda.js?v=2026-12-12"></script>
-<script src="js/core/sesion.js?v=2026-12-12"></script>
-<script src="js/core/shell.js?v=2026-12-12"></script>
-<script src="js/pantallas/pos.js?v=2026-12-12"></script>
+<script src="js/core/conexion.js?v=2026-12-12d"></script>
+<script src="js/core/ui.js?v=2026-12-12d"></script>
+<script src="js/core/datos.js?v=2026-12-12d"></script>
+<script src="js/core/gordita.js?v=2026-12-12d"></script>
+<script src="js/core/catalogo.js?v=2026-12-12d"></script>
+<script src="js/core/orden.js?v=2026-12-12d"></script>
+<script src="js/core/comanda.js?v=2026-12-12d"></script>
+<script src="js/core/ticket.js?v=2026-12-12d"></script>
+<script src="js/core/sesion.js?v=2026-12-12d"></script>
+<script src="js/core/shell.js?v=2026-12-12d"></script>
+<script src="js/pantallas/pos.js?v=2026-12-12d"></script>
 
 </body>
 </html>

@@ -271,12 +271,85 @@ const datos = {
     return data;
   },
 
+  // Los pagos de una orden, para el ticket de venta.
+  async pagosDeOrden(ordenId) {
+    const { data, error } = await db
+      .from("pagos_venta")
+      .select("metodo_pago, monto, fecha")
+      .eq("orden_id", ordenId)
+      .order("fecha", { ascending: true });
+
+    if (error) {
+      avisarError("Error al cargar los pagos de la orden", error);
+      return null;
+    }
+
+    return data;
+  },
+
+  // Historial: ordenes de cualquier estado, la mas nueva primero, con filtros
+  // que se combinan (todos opcionales):
+  //   folio     numero de orden exacto
+  //   nombre    parte del nombre o la referencia
+  //   telefono  parte del telefono (solo digitos)
+  //   desde / hasta   Date, por fecha de ALTA de la orden (dias completos)
+  //   estado    "abierta" | "por_preparar" | "servido" | "listo" | "cerrada" | "cancelada"
+  // Pagina de `limite` desde `inicio`. Devuelve { filas, total } o null.
+  async historialOrdenes(filtros = {}, { inicio = 0, limite = 50 } = {}) {
+    let consulta = db
+      .from("ordenes")
+      .select(`
+        id, folio, tipo, estado, estado_preparacion, nombre_cliente, referencia,
+        telefono_cliente, created_at, closed_at, mesa_id,
+        mesas ( numero ),
+        orden_items ( cantidad, precio_unitario )
+      `, { count: "exact" })
+      .order("folio", { ascending: false })
+      .range(inicio, inicio + limite - 1);
+
+    if (filtros.folio) consulta = consulta.eq("folio", filtros.folio);
+
+    if (filtros.nombre) {
+      // Lo que rompe la sintaxis de `or` de PostgREST se quita.
+      const texto = filtros.nombre.replace(/[,()*%\\"]/g, " ").trim();
+      if (texto) consulta = consulta.or(`nombre_cliente.ilike.*${texto}*,referencia.ilike.*${texto}*`);
+    }
+
+    if (filtros.telefono) consulta = consulta.ilike("telefono_cliente", `%${filtros.telefono}%`);
+    if (filtros.desde) consulta = consulta.gte("created_at", filtros.desde.toISOString());
+    if (filtros.hasta) consulta = consulta.lt("created_at", filtros.hasta.toISOString());
+
+    switch (filtros.estado) {
+      case "abierta":
+      case "cerrada":
+      case "cancelada":
+        consulta = consulta.eq("estado", filtros.estado);
+        break;
+      case "por_preparar":
+        consulta = consulta.eq("estado", "abierta").in("estado_preparacion", ["pendiente", "en_produccion"]);
+        break;
+      case "servido":
+      case "listo":
+        consulta = consulta.eq("estado", "abierta").eq("estado_preparacion", filtros.estado);
+        break;
+    }
+
+    const { data, error, count } = await consulta;
+
+    if (error) {
+      avisarError("Error al consultar el historial", error);
+      return null;
+    }
+
+    return { filas: data, total: count ?? data.length };
+  },
+
   // Resumen de las ordenes abiertas para el panel: mesas ocupadas, lo que
   // falta por preparar y la actividad reciente. Sin renglones: es ligera.
   async ordenesAbiertasResumen() {
     const { data, error } = await db
       .from("ordenes")
-      .select("id, tipo, mesa_id, estado_preparacion, nombre_cliente, referencia, total, created_at, mesas ( numero )")
+      .select("id, folio, tipo, mesa_id, estado_preparacion, nombre_cliente, referencia, total, created_at, mesas ( numero )")
       .eq("estado", "abierta")
       .order("created_at", { ascending: false });
 
@@ -318,14 +391,40 @@ const datos = {
     return true;
   },
 
-  async marcarOrdenLista(ordenId) {
-    const { error } = await db
+  // Cambia columnas de una orden ABIERTA (datos del cliente, notas, totales,
+  // estado de preparacion). Devuelve false si fallo o si ya no estaba abierta.
+  async actualizarOrden(ordenId, campos, mensaje = "Error al actualizar la orden") {
+    const { data, error } = await db
       .from("ordenes")
-      .update({ estado_preparacion: "listo" })
-      .eq("id", ordenId);
+      .update(campos)
+      .eq("id", ordenId)
+      .eq("estado", "abierta")
+      .select("id");
 
     if (error) {
-      avisarError("Error al marcar pedido como listo", error);
+      avisarError(mensaje, error);
+      return false;
+    }
+
+    if (!data || data.length === 0) {
+      ui.toast("La orden ya no está abierta: no se guardó el cambio", "aviso");
+      return false;
+    }
+
+    return true;
+  },
+
+  // `estado`: un valor del check de ordenes.estado_preparacion
+  // (ver modeloOrden.siguienteEstado). No toca el pago ni cierra la orden.
+  async cambiarEstadoPreparacion(ordenId, estado) {
+    const { error } = await db
+      .from("ordenes")
+      .update({ estado_preparacion: estado })
+      .eq("id", ordenId)
+      .eq("estado", "abierta");
+
+    if (error) {
+      avisarError("Error al cambiar el estado del pedido", error);
       return false;
     }
 
@@ -387,6 +486,22 @@ const datos = {
     }
 
     return data;
+  },
+
+  // Solo un paquete vacio: los renglones se borran antes (sus modificadores
+  // se van en cascada).
+  async eliminarPaquete(paqueteId) {
+    const { error } = await db
+      .from("orden_paquetes")
+      .delete()
+      .eq("id", paqueteId);
+
+    if (error) {
+      avisarError("Error al quitar el paquete", error);
+      return false;
+    }
+
+    return true;
   },
 
   // ----------------------------------------------------------

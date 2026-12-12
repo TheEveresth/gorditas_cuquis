@@ -329,7 +329,7 @@
 
 .tablero {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--esp-4);
   flex: 1;
   min-height: 0;
@@ -359,8 +359,11 @@
   overflow-y: auto;
   padding: var(--esp-3);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--esp-3);
   align-content: start;
+  /* Las tarjetas se acomodan al ancho de su columna, no al de la ventana */
+  container-type: inline-size;
 }
 
 .pedido {
@@ -393,10 +396,36 @@
   margin-top: 2px;
 }
 
+.pedido-cabecera > div:first-child {
+  min-width: 0;
+}
+
 .pedido-estado {
   display: grid;
   justify-items: end;
   gap: var(--esp-1);
+  flex: none;
+}
+
+/* Columna angosta (tres columnas a 1024-1366 px): el estado y el folio bajan
+   debajo del nombre en lugar de apretarlo. */
+@container (max-width: 330px) {
+  .pedido-cabecera {
+    flex-direction: column-reverse;
+    gap: var(--esp-1);
+  }
+
+  .pedido-estado {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+  }
+
+  .pedido-pie,
+  .pedido-acciones {
+    gap: var(--esp-1);
+  }
 }
 
 .pedido-hora {
@@ -409,6 +438,37 @@
   font-family: var(--fuente-mono);
   font-size: var(--texto-xs);
   color: var(--color-texto-2);
+}
+
+/* Detalle plegable de la tarjeta: cerrada muestra cuántos productos y si hay notas */
+.pedido-detalle {
+  border-top: 1px solid var(--color-borde);
+}
+
+.pedido-detalle summary {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  min-height: 44px;
+  padding: 0 var(--esp-4);
+  font-size: var(--texto-sm);
+  font-weight: 600;
+  color: var(--color-texto-2);
+  cursor: pointer;
+  list-style: none;
+}
+
+.pedido-detalle summary::-webkit-details-marker {
+  display: none;
+}
+
+.pedido-detalle summary .flecha {
+  display: inline-flex;
+  transition: transform 0.15s;
+}
+
+.pedido-detalle[open] summary .flecha {
+  transform: rotate(90deg);
 }
 
 .pedido-items {
@@ -765,22 +825,79 @@
 }
 
 /* ============================================================
-   PARA LLEVAR (para-llevar.html)
+   HISTORIAL (historial.html)
    ============================================================ */
 
-.para-llevar {
-  max-width: 640px;
-}
-
-.para-llevar .tarjeta-cuerpo {
+.historial {
   display: grid;
   gap: var(--esp-4);
 }
 
-.para-llevar-acciones {
+.historial-filtros {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--esp-3);
+  padding: var(--esp-4);
+  align-items: end;
+}
+
+.historial-error {
+  grid-column: 1 / -1;
+}
+
+.historial-acciones {
+  grid-column: 1 / -1;
   display: flex;
+  justify-content: flex-end;
   gap: var(--esp-2);
-  flex-wrap: wrap;
+}
+
+.historial-tabla td {
+  white-space: nowrap;
+}
+
+.historial-pie {
+  display: flex;
+  justify-content: center;
+}
+
+/* El detalle reutiliza la lista de Pedidos con una columna para el importe */
+.historial-detalle .pedido-items {
+  padding: var(--esp-2) 0;
+  margin-top: var(--esp-2);
+}
+
+.historial-detalle .pedido-items li {
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+}
+
+.historial-totales {
+  display: grid;
+  gap: var(--esp-1);
+  padding-top: var(--esp-2);
+  border-top: 1px solid var(--color-borde);
+}
+
+.historial-totales > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--esp-3);
+}
+
+@media (max-width: 1100px) {
+  .historial-filtros {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .historial-filtros {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .historial-acciones .btn {
+    flex: 1;
+  }
 }
 
 /* ============================================================
@@ -801,6 +918,41 @@
   overflow-x: auto;
   max-height: 46vh;
   justify-self: center;
+}
+
+/* Ticket de venta: el mismo papel que la comanda, con logo y agradecimiento */
+.ticket-vista {
+  display: grid;
+  justify-items: center;
+  gap: var(--esp-2);
+  margin-top: var(--esp-3);
+  padding: var(--esp-4) var(--esp-3);
+  background: #FFFEFB;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-sm);
+  box-shadow: var(--sombra-1);
+  max-height: 52vh;
+  overflow-y: auto;
+}
+
+.ticket-logo {
+  width: 150px;
+  height: auto;
+}
+
+.ticket-vista pre {
+  margin: 0;
+  font-family: var(--fuente-mono);
+  font-size: 12px;
+  line-height: 1.35;
+  white-space: pre;
+}
+
+.ticket-gracias {
+  margin: 0;
+  font-size: var(--texto-md);
+  font-weight: 800;
+  text-align: center;
 }
 
 .comanda-dialogo {

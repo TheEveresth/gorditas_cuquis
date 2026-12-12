@@ -878,6 +878,23 @@ select.entrada {
   flex: none;
 }
 
+/* Subcategorías: segunda fila, más chica y con el acento de la marca */
+.chips-sub {
+  margin-top: calc(var(--esp-1) * -1);
+}
+
+.chips-sub .chip {
+  min-height: 34px;
+  padding: 0 var(--esp-3);
+  font-size: var(--texto-xs);
+}
+
+.chips-sub .chip[aria-pressed="true"] {
+  background: var(--color-marca-suave);
+  border-color: var(--color-marca);
+  color: var(--color-texto);
+}
+
 .catalogo-rejilla {
   flex: 1;
   min-height: 0;
@@ -954,6 +971,12 @@ select.entrada {
   padding-right: 76px;
 }
 
+/* En la gordita la tarjeta dice solo el guiso: "Gordita de" ya lo dice la categoría */
+.producto-gordita .producto-nombre {
+  font-size: var(--texto-md);
+  font-weight: 700;
+}
+
 .producto-rapido {
   position: absolute;
   right: var(--esp-2);
@@ -1000,16 +1023,26 @@ select.entrada {
   box-shadow: 0 0 0 1px var(--color-marca);
 }
 
+/* La cabecera junta dos botones: activar el paquete y descartarlo. */
 .paquete-cabecera {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-1);
+  padding-right: var(--esp-1);
+  background: var(--color-superficie-2);
+}
+
+.paquete-activar {
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--esp-2);
-  width: 100%;
-  min-height: 40px;
+  min-height: 44px;
   padding: var(--esp-2) var(--esp-3);
   border: none;
-  background: var(--color-superficie-2);
+  background: transparent;
   font-weight: 700;
   font-size: var(--texto-sm);
   text-align: left;

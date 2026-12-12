@@ -3,7 +3,7 @@
 // ============================================================
 // La comanda es el papel que se le entrega a la cocina: qué preparar, por
 // paquete, sin precios ni datos de pago. NO es el ticket de venta del
-// cliente (que todavía no existe en el POS web).
+// cliente, que vive en ticket.js y reutiliza de aquí el formato y el envío.
 //
 // Tres piezas separadas:
 //   1. modelo  -> modeloOrden.paraCocina (orden.js), sale de la orden YA
@@ -26,9 +26,13 @@
 
 const comandas = (() => {
 
-  // Ancho real a validar con la impresora física (pendiente). 32 columnas es
-  // lo habitual en 58 mm con la fuente A; el área imprimible ronda 48 mm.
-  const PAPEL = { anchoMm: 58, areaMm: 48, columnas: 32 };
+  // Papel de 58 mm con 48 mm imprimibles y 32 columnas (fuente A).
+  // El contenido va pegado al borde izquierdo de la hoja (`margenMm`), no
+  // centrado: la térmica imprime sus 48 mm desde la izquierda, y centrar en
+  // 58 mm dejaba 5 mm vacíos a la izquierda y cortaba el logo a la derecha
+  // (visto en papel el 2026-12-12). Si el papel saliera corrido, se ajusta
+  // `margenMm`; si se corta a la derecha, `areaMm`.
+  const PAPEL = { anchoMm: 58, areaMm: 48, columnas: 32, margenMm: 0 };
   const LLAVE = "comandasImpresas";
   const DIAS_REGISTRO = 3;
 
@@ -108,7 +112,8 @@ const comandas = (() => {
   }
 
   // `copia`: { numero, original } cuando es reimpresión.
-  function texto(modelo, { copia = null } = {}) {
+  // `agregado`: true cuando el modelo trae solo lo que se agregó al editar.
+  function texto(modelo, { copia = null, agregado = false } = {}) {
     const L = [];
 
     L.push(centrar("GORDITAS CUQUIS"));
@@ -119,6 +124,11 @@ const comandas = (() => {
       L.push(centrar(`REIMPRESIÓN · COPIA ${copia.numero}`));
       L.push(centrar("NO PREPARAR DE NUEVO"));
       L.push(centrar(`Original ${fecha(copia.original)}`));
+      L.push(raya("*"));
+    } else if (agregado) {
+      L.push(raya("*"));
+      L.push(centrar("AGREGADO A LA ORDEN"));
+      L.push(centrar("PREPARAR SOLO ESTO"));
       L.push(raya("*"));
     } else {
       L.push(raya());
@@ -164,9 +174,14 @@ const comandas = (() => {
   // ----------------------------------------------------------
 
   // Un iframe invisible con solo el texto, a la medida del papel. El
-  // navegador abre su diálogo; ahí se elige la impresora térmica. Se resuelve
-  // cuando el diálogo se cierra (impreso o cancelado: el navegador no dice cuál).
-  function enviar(contenido) {
+  // navegador abre su diálogo; ahí se elige la impresora térmica (o imprime
+  // directo si el navegador corre con --kiosk-printing). Se resuelve cuando
+  // el diálogo se cierra (impreso o cancelado: el navegador no dice cuál).
+  //
+  // `cabecera` y `pie` son HTML opcional alrededor del texto: el ticket de
+  // venta (ticket.js) pone ahí el logo y el agradecimiento. El evento `load`
+  // del iframe espera a que cargue la imagen antes de imprimir.
+  function enviar(contenido, { titulo = "Comanda", cabecera = "", pie = "" } = {}) {
     return new Promise((resolver, rechazar) => {
       const marco = document.createElement("iframe");
       marco.setAttribute("aria-hidden", "true");
@@ -176,14 +191,21 @@ const comandas = (() => {
       // Fuente monoespaciada a la medida: N columnas en el área imprimible.
       const fuenteMm = (PAPEL.areaMm / PAPEL.columnas / 0.6).toFixed(2);
 
-      marco.srcdoc = `<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>Comanda</title>
+      marco.srcdoc = `<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>${ui.esc(titulo)}</title>
         <style>
           @page { size: ${PAPEL.anchoMm}mm auto; margin: 0; }
           html, body { margin: 0; padding: 0; background: #fff; color: #000; }
-          pre { width: ${PAPEL.areaMm}mm; margin: 0 auto; padding: 2mm 0 6mm;
+          pre, .cabecera, .pie { width: ${PAPEL.areaMm}mm; margin: 0 0 0 ${PAPEL.margenMm}mm; box-sizing: border-box; }
+          pre { padding: 0 0 2mm;
                 font: 700 ${fuenteMm}mm/1.25 Consolas, "Courier New", monospace;
                 white-space: pre-wrap; word-break: break-word; }
-        </style></head><body><pre></pre></body></html>`;
+          .cabecera, .pie { text-align: center; }
+          .cabecera:empty, .pie:empty { display: none; }
+          .cabecera img { display: block; width: 36mm; max-width: 100%; height: auto; margin: 0 auto 1mm; image-rendering: pixelated; }
+          .pie { font: 800 4.2mm/1.2 Arial, sans-serif; }
+          /* Espacio para cortar el papel sin perder la última línea */
+          body::after { content: ""; display: block; height: 6mm; }
+        </style></head><body><div class="cabecera">${cabecera}</div><pre></pre><div class="pie">${pie}</div></body></html>`;
 
       let terminado = false;
       const terminar = error => {
@@ -315,28 +337,60 @@ const comandas = (() => {
     }
   }
 
-  // Vista previa en pantalla, sin imprimir ni registrar nada.
-  async function vistaPrevia(ordenId) {
+  // Vista previa en pantalla. Solo imprime (y registra) si el operador lo
+  // pide. `titulo` y `cerrar` dejan reutilizarla al guardar una orden.
+  async function vistaPrevia(ordenId, { titulo, cerrar = "Cerrar" } = {}) {
     const modelo = await cargarModelo(ordenId);
-    if (!modelo) return;
+    if (!modelo) return "error";
 
     const previo = estado(ordenId);
     const contenido = texto(modelo, previo ? { copia: { numero: previo.veces + 1, original: previo.primera || previo.ultima } } : {});
 
     const accion = await ui.dialogo({
-      titulo: `Comanda #${modelo.folio}`,
+      titulo: titulo || `Comanda #${modelo.folio}`,
       html: `<pre class="comanda-vista">${ui.esc(contenido)}</pre>`,
       tono: "info",
       nombreIcono: "nota",
       acciones: [
-        { texto: "Cerrar", valor: false, clase: "btn-secundario" },
-        { texto: previo ? "Reimprimir" : "Imprimir", valor: true, clase: "btn-primario", icono: "imprimir" }
+        { texto: cerrar, valor: false, clase: "btn-secundario" },
+        { texto: previo ? "Reimprimir" : "Imprimir comanda", valor: true, clase: "btn-primario", icono: "imprimir" }
       ]
     });
 
-    if (accion) await imprimir(ordenId);
+    return accion ? imprimir(ordenId) : "cancelada";
   }
 
-  return { imprimir, vistaPrevia, estado, texto, PAPEL };
+  // Comanda de lo agregado al editar una orden (tomar-orden.js). Recibe el
+  // modelo ya recortado a lo nuevo. No entra al registro de impresiones: ese
+  // registro es de la comanda completa y sirve para marcar sus copias.
+  async function vistaPreviaAgregado(modelo, { titulo, cerrar = "Cerrar" } = {}) {
+    const contenido = texto(modelo, { agregado: true });
+
+    const imprimir = await ui.dialogo({
+      titulo: titulo || `Agregado a la orden #${modelo.folio}`,
+      mensaje: "La comanda lleva solo lo que se agregó.",
+      html: `<pre class="comanda-vista">${ui.esc(contenido)}</pre>`,
+      tono: "info",
+      nombreIcono: "nota",
+      acciones: [
+        { texto: cerrar, valor: false, clase: "btn-secundario" },
+        { texto: "Imprimir lo agregado", valor: true, clase: "btn-primario", icono: "imprimir" }
+      ]
+    });
+
+    if (!imprimir) return "cancelada";
+
+    try {
+      await enviar(contenido, { titulo: `Agregado ${modelo.folio}` });
+      ui.toast("Comanda de lo agregado enviada", "exito");
+      return "impresa";
+    } catch (error) {
+      console.error("Error al imprimir lo agregado", error);
+      await ui.alerta("No se pudo abrir la impresión. Los cambios sí se guardaron.", { titulo: "Error de impresión", tono: "peligro" });
+      return "error";
+    }
+  }
+
+  return { imprimir, vistaPrevia, vistaPreviaAgregado, estado, texto, enviar, PAPEL, formato: { raya, centrar, dosColumnas, envolver, fecha } };
 
 })();

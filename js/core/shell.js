@@ -23,7 +23,7 @@
       { id: "tomar-orden", texto: "Nueva orden", href: "tomar-orden.html", icono: "orden" },
       { id: "mesas", texto: "Mesas", href: "mesas.html", icono: "mesa" },
       { id: "pedidos", texto: "Pedidos", href: "pedidos.html", icono: "pedidos" },
-      { id: "para-llevar", texto: "Para llevar", href: "para-llevar.html", icono: "bolsa" }
+      { id: "historial", texto: "Historial", href: "historial.html", icono: "reloj" }
     ]}
   ];
 
@@ -60,7 +60,7 @@
   sidebar.innerHTML = `
     <a class="sidebar-marca" href="dashboard.html" title="Gorditas Cuquis — Panel">
       <img class="sidebar-logo" src="img/logo.png" alt="Gorditas Cuquis">
-      <span class="sidebar-monograma" aria-hidden="true">C</span>
+      <img class="sidebar-monograma" src="img/logo-icono.png" alt="" aria-hidden="true">
     </a>
     <nav class="sidebar-nav" aria-label="Módulos">${enlaces}</nav>
     <div class="sidebar-pie">
