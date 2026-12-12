@@ -19,7 +19,7 @@ Candidatos.
 | [008](008_EfectivoRecibidoNoSeGuarda.md) | No se guarda lo recibido ni el cambio | medio | abierta |
 | [010](010_VentasDelDiaPorFechaDeAlta.md) | Las ventas del día se cuentan por fecha de alta | alto | **cerrada** 2026-11-21 |
 | [011](011_TomarOrdenPierdeLaMesa.md) | Tomar orden pierde la mesa de la que vienes | alto | **cerrada** 2026-11-21 |
-| [012](012_TotalCuentaIncluyeLoPagado.md) | "Total cuenta" incluye lo ya pagado | bajo | abierta |
+| [012](012_TotalCuentaIncluyeLoPagado.md) | "Total cuenta" incluye lo ya pagado | bajo | **cerrada** 2026-12-11 |
 | [014](014_PrivilegiosDeMasAnon.md) | `anon` tiene `TRUNCATE`, `TRIGGER` y `REFERENCES` en todas las tablas | bajo | abierta |
 
 Estados: `abierta`, `en curso`, `aceptada` (se decidió vivir con ella), `cerrada`.

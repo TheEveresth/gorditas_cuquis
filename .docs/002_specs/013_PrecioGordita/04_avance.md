@@ -10,6 +10,10 @@
 | 2026-12-11 | **Paso 4 cerrado.** El usuario ejecutó `04` y `05`; comprobado con consultas de solo lectura (ver Estado BD). Sigue el paso 5. |
 | 2026-12-11 | **Paso 5, código.** `datos.js`: `catalogoModificadores()` y `agregarItemConModificadores()`. `tomar-orden`: un botón por guiso, panel con tortilla, Combinar (máx. 3), extras, nota y desglose; el precio lo arma `armarPrecioGordita()`. Probado sin escribir en la base: 13 casos de precio con el catálogo real y el panel en el navegador hasta el carrito. Falta que el usuario guarde una orden de prueba. |
 | 2026-12-11 | **Paso 5 cerrado.** El usuario guardó la orden PRUEBA 013 (`288f28b9…`, para llevar, $76.00). Comprobado con `select`: 5 renglones y 17 modificadores, cada uno igual a la tabla de criterios, invariante en los cinco. Sigue abierta para los pasos 6 y 7. |
+| 2026-12-11 | **Paso 6 cerrado.** `pos` y `pedidos` muestran lo que lleva cada renglón; `pos` muestra "Por cobrar" (deuda 012 cerrada) y ya no ofrece la `Gordita` en su rejilla. Verificado con PRUEBA 013 sin escribir en la base. |
+| 2026-12-12 | Agregado el **paso 7**, agregar gorditas desde el cobro, a pedido del usuario. El cobro pasa a ser el 8 y el cierre el 9. |
+| 2026-12-12 | **Paso 7, código.** El usuario decidió compartir la lógica: nuevo `js/core/gordita.js` (precio, botones y panel). `tomar-orden` lo usa para el carrito y `pos` para guardar la gordita directo en la cuenta; la `Gordita` vuelve a la rejilla del cobro. Probado sin escribir en la base. Falta la prueba del usuario con PRUEBA 013. |
+| 2026-12-12 | **Paso 7 cerrado.** El usuario agregó desde el cobro la gordita de requesón de harina a PRUEBA 013: renglón de $17 con Harina 1 y Requesón 2, orden en $93.00, visible en `pedidos`. Comprobado con `select`. Sigue el paso 8, cobrarla. |
 
 ## Paso 1 — las reglas, y el error que hubo en medio (2026-11-22)
 
@@ -82,8 +86,9 @@ convención de proponer. La tabla nueva dice de dónde viene la corrección y co
 
 ## Pendiente de resolver
 
+
 - Dato de prueba en la base: la orden **PRUEBA 013** (`288f28b9-9c02-4078-a055-6c0a76bf917d`),
-  abierta, con 5 renglones y 17 modificadores. Se usa en los pasos 6 y 7 y después se acuerda
+  abierta, con 6 renglones ($93.00) y 19 modificadores. Se cobra en el paso 8 y después se acuerda
   cómo se limpia.
 - Confirmar con el dueño que una pareja sin comisión más un tercer guiso es combinada ($16).
 

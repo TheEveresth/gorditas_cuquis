@@ -22,4 +22,4 @@ Su paso 4 está bloqueado hasta que llegue el export del Excel.
 El catálogo **ya está en la base**: 41 productos de precio plano, la `Gordita`, 16 guisos y 6
 parejas sin comisión (plan 013, paso 4). Los 3 productos de prueba quedaron inactivos. La deuda
 no se cierra todavía: hasta el paso 5 la gordita se captura sin guisos, así que la gordita sigue
-dependiendo del cajero. Se cierra en el paso 8 del plan, junto con la 002 y la 012.
+dependiendo del cajero. Se cierra en el paso 9 del plan, junto con la 002.

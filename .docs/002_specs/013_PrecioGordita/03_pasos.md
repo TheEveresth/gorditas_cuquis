@@ -138,13 +138,14 @@ catálogo real en 13 casos (los cinco de arriba y ocho más), y el panel en el n
 carrito, revisando lo que se mandaría a la base. Después el usuario guardó desde la app la orden
 **PRUEBA 013** con las cinco capturas: 5 renglones ($14, $14, $16, $16, $16; total $76.00), 17
 filas en `orden_item_modificadores`, la invariante vale en los cinco y solo `Combinada` va sin
-`modificador_id`. La orden sigue abierta para usarla en los pasos 6 y 7.
+`modificador_id`. La orden sigue abierta para usarla en los pasos 6, 7 y 8.
 
 ---
 
-## Paso 6 — Mostrar lo que lleva el renglón
+## Paso 6 — Mostrar lo que lleva el renglón · **hecho el 2026-12-11**
 
-Archivos: `js/pantallas/pos.js`, `js/pantallas/pedidos.js`, `js/core/datos.js`
+Archivos: `js/pantallas/pos.js`, `pos.html`, `js/pantallas/pedidos.js`, `js/pantallas/cuentas.js`,
+`js/core/datos.js`, `css/03-pantallas.css`
 
 El cobro y la comanda muestran cada renglón con sus modificadores: "Gordita — Harina, Queso con
 requesón". La cocina lo necesita más que el cajero.
@@ -156,14 +157,86 @@ Criterio de aceptación: la combinada de chicharrón y queso del paso 5 se ve co
 —la tortilla, los dos guisos y `Combinada`— en `pos.html` y en `pedidos.html`, y el total de la
 cuenta deja de sumar lo ya pagado.
 
+**Cómo quedó (2026-12-11):**
+
+- `pos`: debajo de cada renglón, "Maíz · Chicharrón · Queso · Combinada +$2", más la nota si la
+  hay. El total de abajo se llama **Por cobrar** y suma solo lo no pagado; lo que se guarda en
+  `ordenes.total` sigue siendo la cuenta completa, porque `cuentas` y `mesas` lo usan así.
+- `pedidos`: "1 x Gordita — Maíz, Chicharrón, Queso". **Sin** `Combinada`: es dinero y a la
+  cocina no le dice nada. Ajuste al criterio de arriba.
+- `cuentas`: con la mesa sin cuentas dice "Esta mesa no tiene cuentas abiertas." (lo menor de la
+  deuda 012).
+- **La `Gordita` ya no sale en la rejilla de `pos`.** Ahí se habría agregado a $14 sin guisos y,
+  peor, al tocarla le habría sumado cantidad a una gordita combinada de la cuenta (la rejilla
+  junta renglones por `producto_id`). Además, un renglón con modificadores ya no se junta desde
+  la rejilla. **Consecuencia:** a una cuenta ya abierta no se le pueden agregar gorditas desde
+  el cobro; ver Pendiente en `04_avance.md`.
+
+Verificado con PRUEBA 013 sin escribir en la base: `pedidos` y `cuentas` solo leen al cargar;
+`pos` se abrió en una copia temporal con las escrituras de `datos` bloqueadas (al cargar,
+`pos` guarda el total en `ordenes`). El cobro parcial se simuló en la memoria de la página:
+Por cobrar bajó de $76 a $60 con el total guardado en $76.
+
 ---
 
-## Paso 7 — Cobrar y comprobar que la base no cambió de opinión
+## Paso 7 — Agregar gorditas a una cuenta abierta, desde el cobro · **hecho el 2026-12-12**
+
+Archivos: `pos.html`, `js/pantallas/pos.js`, `css/03-pantallas.css` y, si se comparte la
+lógica, un archivo nuevo en `js/core/` (ver abajo)
+
+Agregado el 2026-12-12. Desde el paso 6 la rejilla de `pos` no ofrece la `Gordita`, porque ahí
+salía a $14 sin guisos y le sumaba cantidad a una gordita combinada. Y `tomar-orden` siempre
+crea una orden nueva. Resultado: a una mesa que ya tiene cuenta no se le puede pedir otra
+gordita. Este paso lo arregla con **el mismo panel del paso 5**, dentro de `pos`.
+
+- La rejilla de `pos` vuelve a mostrar un botón por guiso ("Gordita de rajas"…), con su precio.
+- Al tocarlo se abre el mismo panel: tortilla, Combinar (máx. 3), extras, nota y desglose.
+- Al dar Agregar, el renglón **se guarda en ese momento** en el paquete activo, con sus
+  modificadores (`datos.agregarItemConModificadores`), como hace `pos` con cualquier producto.
+  Después se recarga la cuenta y se actualiza el total de la orden.
+- Cada gordita entra como renglón nuevo. Para pedir otra igual está el botón `+` del renglón.
+- Un renglón con modificadores sigue sin juntarse con nada desde la rejilla.
+
+**Decisión a tomar al empezar:** el panel y `armarPrecioGordita()` viven hoy en
+`tomar-orden.js`. Copiarlos a `pos.js` deja el precio en dos lugares, que es justo lo que este
+plan quiere evitar. La propuesta es moverlos a un archivo compartido —por ejemplo
+`js/core/gordita.js`, cargado después de `datos.js` en las dos pantallas— y el marcado del
+panel a una función que lo pinte. Eso cambia la estructura del repo y el orden de los
+`<script>`, así que se confirma con el usuario y se actualiza `AGENTS.md`.
+
+**Decidido el 2026-12-12: se comparte.** `js/core/gordita.js` define `gorditas` con el precio
+(`armarPrecio`), los botones por guiso y el panel, que el módulo monta él mismo (el marcado ya
+no está en `tomar-orden.html`). Cada pantalla solo decide qué hace con la gordita armada:
+`tomar-orden` la pone en el carrito; `pos` la guarda en ese momento en la cuenta. Se carga
+después de `datos.js`, solo en esas dos pantallas. Actualizados `AGENTS.md`, la skill
+`pantalla-cuquis` y `README.md`.
+
+Probado sin escribir en la base: los 13 casos de precio contra el módulo (más el de este paso,
+requesón de harina = $17); `tomar-orden` hasta el carrito; y `pos` en una copia temporal que
+registraba en vez de guardar: mandaría un renglón de $17 al paquete de PRUEBA 013 con Harina 1
+y Requesón 2, y luego recargaría la cuenta.
+
+**Prueba del usuario (2026-12-12), comprobada con `select`:** agregó desde el cobro la gordita
+de requesón de harina a PRUEBA 013. Quedó un renglón de $17.00 en el mismo paquete, con
+`Harina` 1 y `Requesón` 2 en `orden_item_modificadores` y la invariante cumplida;
+`ordenes.total` y `subtotal` en $93.00, igual a la suma de los 6 renglones; sin pagos. En
+`pedidos` aparece como "1 x Gordita — Harina, Requesón".
+
+Criterio de aceptación (lo prueba el usuario, porque escribe en la base): en PRUEBA 013, desde
+el cobro, agregar una **gordita de requesón de harina**. Debe aparecer como renglón nuevo de
+**$17.00** con "Harina +$1 · Requesón +$2"; en la base, un `orden_items` de 17.00 con dos
+filas en `orden_item_modificadores` (Harina 1, Requesón 2), la invariante cumplida, y
+`ordenes.total` en **$93.00**. La misma gordita aparece en `pedidos`. Los demás productos se
+siguen agregando con un toque.
+
+---
+
+## Paso 8 — Cobrar y comprobar que la base no cambió de opinión
 
 Archivos: ninguno (verificación)
 
 Cobrar la cuenta de prueba y comprobar que `cobrar_items` —que **no se tocó**— guarda el monto
-correcto.
+correcto. Se cobra PRUEBA 013 ya con la gordita del paso 7.
 
 Criterio de aceptación: `pagos_venta.monto` de ese cobro es igual a la suma de
 `cantidad * precio_unitario` de los renglones cobrados, con la combinada de $16 dentro. Los datos
@@ -171,10 +244,10 @@ de prueba que queden se avisan y se acuerda cómo se limpian (skill `verificar-c
 
 ---
 
-## Paso 8 — Cerrar
+## Paso 9 — Cerrar
 
 Archivos: `.docs/001_arquitectura/esquema-bd.md`, `reglas-negocio.md`,
 `.docs/003_deuda/001_*`, `002_*`, `012_*`, `README.md` de deuda y de specs, `04_avance.md`
 
 Las tablas nuevas al esquema; las reglas de precio pasan a "ya está en el sistema"; se cierran
-las deudas 001, 002 y 012; el plan pasa a `cerrado`. Código y documentación en commits separados.
+las deudas 001 y 002 (la 012 se cerró en el paso 6); el plan pasa a `cerrado`. Código y documentación en commits separados.

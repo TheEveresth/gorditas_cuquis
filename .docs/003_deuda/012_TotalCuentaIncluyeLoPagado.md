@@ -1,6 +1,6 @@
 # 012 — "Total cuenta" incluye lo ya pagado
 
-**Riesgo:** bajo · **Estado:** abierta · Detectada el 2026-11-21 (probando el cobro parcial)
+**Riesgo:** bajo · **Estado:** **cerrada** 2026-12-11 · Detectada el 2026-11-21 (probando el cobro parcial)
 
 En `pos.html`, `calcularTotales()` suma **todos** los renglones para "Total cuenta", incluidos
 los que ya están marcados como pagados. Lo que falta por cobrar aparece en "Total seleccionado".
@@ -17,3 +17,10 @@ verlo el dueño, no un cálculo que arreglar.
 Menor, del mismo paso y sin archivo propio: en `cuentas.html`, cuando una mesa no tiene
 cuentas abiertas el mensaje dice "No hay cuentas que coincidan con la búsqueda" aunque no se
 haya buscado nada.
+
+## Cómo se cerró (2026-12-11)
+
+En el paso 6 del plan [013](../002_specs/013_PrecioGordita/). El renglón de `pos.html` ahora se
+llama **Por cobrar** y suma solo los renglones no pagados; `ordenes.total` sigue guardando la
+cuenta completa. Y `cuentas.html` dice "Esta mesa no tiene cuentas abiertas." cuando no hay
+ninguna, y el mensaje de búsqueda solo cuando hay cuentas pero ninguna coincide.

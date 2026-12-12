@@ -93,6 +93,7 @@ El modificador es **detalle**, no es dinero aparte.
 | Archivo | Qué |
 |---|---|
 | `js/core/datos.js` | leer grupos y modificadores; guardar los del renglón |
+| `js/core/gordita.js` | **nuevo** (paso 7): precio y panel de la gordita, compartidos por `tomar-orden` y `pos` |
 | `js/pantallas/tomar-orden.js` | elegir tortilla y guisos, armar y mostrar el precio |
 | `tomar-orden.html` | el selector de modificadores |
 | `css/03-pantallas.css` | estilos de ese selector |
