@@ -102,6 +102,35 @@
   </div>
 </div>
 
+<div id="modalGordita" class="modal-overlay oculto">
+  <div class="modal-card gordita-card">
+    <h2 id="gorditaTitulo">Gordita</h2>
+
+    <label>Tortilla</label>
+    <div id="gorditaTortillas" class="gordita-opciones"></div>
+
+    <label>Guisos</label>
+    <div id="gorditaGuisos" class="gordita-opciones"></div>
+    <button id="btnCombinar" class="btn-small" onclick="alternarCombinar()">+ Combinar</button>
+    <div id="gorditaCombinar" class="gordita-opciones gordita-combinar oculto"></div>
+
+    <div id="gorditaExtrasBloque">
+      <label>Extras</label>
+      <div id="gorditaExtras" class="gordita-opciones"></div>
+    </div>
+
+    <label>Nota para cocina</label>
+    <input type="text" id="gorditaNota" class="input-full" placeholder="Ej. rajas solas, bien dorada">
+
+    <div id="gorditaDesglose" class="gordita-desglose"></div>
+
+    <div class="acciones gordita-acciones">
+      <button class="btn-secondary" onclick="cerrarGordita()">Cancelar</button>
+      <button class="btn-success" onclick="agregarGordita()">Agregar</button>
+    </div>
+  </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
 <script src="js/core/conexion.js"></script>
 <script src="js/core/datos.js"></script>

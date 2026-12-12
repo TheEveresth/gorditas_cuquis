@@ -87,6 +87,31 @@ const datos = {
     return data;
   },
 
+  // Grupos, modificadores activos y parejas sin comision, para armar el precio
+  // de la gordita en la captura. Devuelve { grupos, modificadores, excepciones }.
+  async catalogoModificadores() {
+    const [grupos, modificadores, excepciones] = await Promise.all([
+      db.from("modificador_grupos").select("*").order("orden", { ascending: true }),
+      db.from("modificadores").select("*").eq("activo", true)
+        .order("precio_delta", { ascending: true })
+        .order("nombre", { ascending: true }),
+      db.from("modificador_excepciones").select("modificador_id, con_modificador_id")
+    ]);
+
+    const error = grupos.error || modificadores.error || excepciones.error;
+
+    if (error) {
+      avisarError("Error al cargar los guisos", error);
+      return null;
+    }
+
+    return {
+      grupos: grupos.data,
+      modificadores: modificadores.data,
+      excepciones: excepciones.data
+    };
+  },
+
   async mesasActivas() {
     const { data, error } = await db
       .from("mesas")
@@ -370,6 +395,41 @@ const datos = {
 
     if (error) {
       avisarError(mensaje, error);
+      return false;
+    }
+
+    return true;
+  },
+
+  // Un renglon que lleva modificadores (la gordita): primero el renglon, para
+  // tener su id, y luego lo que lleva. No es atomico: si falla el segundo
+  // paso el renglon queda con su precio correcto pero sin el detalle, y se
+  // avisa. El dinero vive en `precio_unitario`, no en los modificadores.
+  async agregarItemConModificadores(item, modificadores, mensaje = "Error al agregar producto") {
+    const { data, error } = await db
+      .from("orden_items")
+      .insert([item])
+      .select("id")
+      .single();
+
+    if (error) {
+      avisarError(mensaje, error);
+      return false;
+    }
+
+    const filas = modificadores.map(m => ({
+      orden_item_id: data.id,
+      modificador_id: m.modificador_id,
+      nombre: m.nombre,
+      precio_delta: m.precio_delta
+    }));
+
+    const { error: errorMods } = await db
+      .from("orden_item_modificadores")
+      .insert(filas);
+
+    if (errorMods) {
+      avisarError("Se guardó la gordita, pero no lo que lleva. Revisa la cuenta.", errorMods);
       return false;
     }
 

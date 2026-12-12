@@ -306,3 +306,74 @@
 .item-pago input[type="checkbox"] {
   transform: scale(1.25);
 }
+/* tomar-orden: panel de la gordita (plan 013, paso 5). Se oculta con clase y no
+   con `style`, para que la hoja pueda mostrarlo. */
+.modal-overlay.oculto,
+.gordita-combinar.oculto {
+  display: none;
+}
+
+.gordita-card {
+  width: min(520px, 94vw);
+  max-height: 92vh;
+  overflow-y: auto;
+  display: grid;
+  gap: 8px;
+}
+
+.gordita-card label {
+  font-weight: bold;
+  color: var(--cafe-madera);
+}
+
+.gordita-opciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.gordita-opciones .btn-small.elegido {
+  background: var(--amarillo-ocre);
+  font-weight: bold;
+}
+
+#btnCombinar {
+  justify-self: start;
+}
+
+.gordita-combinar {
+  padding: 8px;
+  border: 1px dashed var(--borde);
+  border-radius: 10px;
+}
+
+.gordita-desglose {
+  margin-top: 6px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #fff4dc;
+  border: 1px solid #dfc18e;
+}
+
+.gordita-desglose div {
+  display: flex;
+  justify-content: space-between;
+}
+
+.gordita-desglose .gordita-total {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid #dfc18e;
+  font-weight: bold;
+  color: var(--rojo-terracota);
+}
+
+.gordita-acciones {
+  margin-top: 8px;
+}
+
+.carrito-item-detalle {
+  font-size: 13px;
+  color: #6b5a4e;
+  margin: -2px 0 4px;
+}
