@@ -6,10 +6,10 @@ ni en las skills. Los agentes **proponen** entradas; el usuario las aprueba. Sin
 
 ## Estado actual
 
-- Supabase `fkzargiqommrbagqnemm`: una sola base para desarrollo y producción. El 2026-11-21 se
-  cobraron $343 en 5 pagos de prueba; sigue abierta la cuenta "Elias" ($53). Ventas reales: 0.
-- Catálogo mínimo: 1 empleado, 3 productos, 4 categorías, 4 mesas. El real (≈45 productos y
-  16 guisos) sigue en el Excel. Conteos de filas: `count(*)`.
+- Supabase `fkzargiqommrbagqnemm`: una sola base para desarrollo y producción. Pagos de prueba:
+  5 del 2026-11-21 ($343) y PRUEBA 013 ($93); abierta la cuenta "Elias" ($53). Reales: 0.
+- Catálogo real cargado el 2026-12-11 (plan 013): 42 productos activos, 16 guisos, 6 parejas
+  sin comisión; 1 empleado, 4 mesas. Conteos de filas: `count(*)`.
 - `supabase-js` fijado en **2.119.2** en las ocho pantallas. Ya existe una línea `3.0.0-next`:
   no se sube de major sin probar las ocho.
 - Pantallas vivas: login, dashboard, mesas, cuentas, tomar-orden, para-llevar, pedidos, pos.
@@ -20,6 +20,9 @@ ni en las skills. Los agentes **proponen** entradas; el usuario las aprueba. Sin
 
 ## Decisiones (y por qué)
 
+- 2026-12-12 — **Los datos de prueba se quedan mientras estemos en desarrollo.** Antes del
+  despliegue se borran con un script quirúrgico (borrado físico, no lógico) que conserve el
+  catálogo. Por qué: la base es la de producción y las pruebas de cobro necesitan datos reales.
 - 2026-11-21 — **No se migra a Angular ni a Next.js por ahora.** Primero las deudas y el
   catálogo con las reglas de precio. Se reabre cuando el cuello de botella sea la interfaz:
   tiempo real en cocina, estado compartido entre pantallas, o DOM repetido que ya duela. Si se
@@ -43,8 +46,5 @@ ni en las skills. Los agentes **proponen** entradas; el usuario las aprueba. Sin
 
 ## Pendientes
 
-- Cargar el catálogo real y modelar las reglas de precio de la gordita: hoy `productos` solo
-  tiene `precio_venta` plano. Es el siguiente plan. Ver `.docs/003_deuda/`.
-- 16 tablas con RLS prendido y **cero** políticas (nómina, inventario, gastos, clientes). Al
-  darles pantalla hay que escribir política **y** `GRANT`.
+- Confirmar con el dueño: pareja sin comisión + un tercer guiso = combinada ($16), supuesto.
 - `.docs/002_specs/009_DeudasBd/sql/01_rls_revoke_rls_auto_enable.sql`: escrito, sin ejecutar.
