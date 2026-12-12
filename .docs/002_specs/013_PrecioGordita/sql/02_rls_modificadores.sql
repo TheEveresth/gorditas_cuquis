@@ -1,6 +1,6 @@
 -- EJECUCION MANUAL. Un agente no ejecuta este script.
 -- Plan:      013_PrecioGordita     Paso: 2
--- Proposito: politicas y GRANT de las tres tablas nuevas, para que el navegador pueda usarlas.
+-- Proposito: politicas y GRANT de las cuatro tablas nuevas, para que el navegador pueda usarlas.
 -- Requiere:  01_ddl_modificadores.sql
 -- Rollback:  99_rollback_modificadores.sql
 -- Verificar: la consulta del final; cada tabla con su politica Y su GRANT.
@@ -21,6 +21,11 @@ drop policy if exists "select modificadores" on public.modificadores;
 create policy "select modificadores" on public.modificadores
   for select to anon using (true);
 grant select on public.modificadores to anon;
+
+drop policy if exists "select modificador excepciones" on public.modificador_excepciones;
+create policy "select modificador excepciones" on public.modificador_excepciones
+  for select to anon using (true);
+grant select on public.modificador_excepciones to anon;
 
 -- --- Renglones de la cuenta: CRUD, igual que orden_items. ---------------------------
 -- `delete` hace falta porque en tomar-orden se quita un renglon del carrito.
@@ -47,13 +52,15 @@ grant select, insert, update, delete on public.orden_item_modificadores to anon;
 select tablename, policyname, cmd, roles::text
 from pg_policies
 where schemaname = 'public'
-  and tablename in ('modificador_grupos', 'modificadores', 'orden_item_modificadores')
+  and tablename in ('modificador_grupos', 'modificadores', 'modificador_excepciones',
+                    'orden_item_modificadores')
 order by tablename, cmd;
 
--- Verificacion 2: GRANT de anon. Debe dar SELECT en las dos de catalogo y los cuatro
+-- Verificacion 2: GRANT de anon. Debe dar SELECT en las tres de catalogo y los cuatro
 -- privilegios en orden_item_modificadores. Si falta aqui, la politica no sirve.
 select table_name, privilege_type
 from information_schema.role_table_grants
 where table_schema = 'public' and grantee = 'anon'
-  and table_name in ('modificador_grupos', 'modificadores', 'orden_item_modificadores')
+  and table_name in ('modificador_grupos', 'modificadores', 'modificador_excepciones',
+                     'orden_item_modificadores')
 order by table_name, privilege_type;
