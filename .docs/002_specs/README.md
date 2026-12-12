@@ -6,7 +6,7 @@ empezar, así que no crece a resumen. El procedimiento está en la skill `plan-c
 | `NNN` | Plan | Estado | De qué se trata |
 |---|---|---|---|
 | [009](009_DeudasBd/) | Deudas de la base | abierto | `revoke` de `rls_auto_enable()`; script escrito, sin ejecutar |
-| [013](013_PrecioGordita/) | Precio de la gordita y catálogo real | en curso | reglas cerradas (excepciones por pareja, 2026-12-11); pasos 1–7 hechos (2026-12-11/12); sigue el paso 8, cobrar la orden de prueba |
+| [013](013_PrecioGordita/) | Precio de la gordita y catálogo real | **cerrado** 2026-12-12 | catálogo real cargado; la gordita se captura y se cobra con sus guisos en `tomar-orden` y `pos` |
 
 Estados: `abierto` (escrito, sin empezar), `en curso`, `cerrado`.
 
@@ -47,6 +47,12 @@ En orden de lo que más haría falta, según `.docs/003_deuda/` y las reglas de 
 5. Gastos, nómina e inventario: cada módulo es su propio plan, y el de nómina empieza por
    levantar las reglas con el dueño.
 
-Ya no está en la lista: cargar el catálogo y modelar el precio de la gordita, que es el plan
-[013](013_PrecioGordita/) desde el 2026-11-21; y que `pedidos.html` muestre las órdenes de mesa,
+Aparte de la lista, **antes del despliegue**: un script quirúrgico de limpieza que borre de
+verdad (no borrado lógico) las órdenes, pagos y renglones de prueba y deje el catálogo y lo
+que sirva. Decidido el 2026-12-12: mientras sigamos en desarrollo, los datos de prueba se
+quedan. Hay que inventariarlos antes de escribirlo (pagos de abril-mayo, los 5 del 2026-11-21,
+PRUEBA 013 y los productos de prueba inactivos).
+
+Ya no está en la lista: cargar el catálogo y modelar el precio de la gordita, que fue el plan
+[013](013_PrecioGordita/), cerrado el 2026-12-12; y que `pedidos.html` muestre las órdenes de mesa,
 hecho el 2026-11-21 (deuda 003).

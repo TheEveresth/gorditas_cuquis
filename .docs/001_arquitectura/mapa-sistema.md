@@ -10,7 +10,7 @@ Navegador                         Supabase (fkzargiqommrbagqnemm)
 ┌──────────────────────┐          ┌────────────────────────────────┐
 │ <pagina>.html        │          │ PostgREST  ── RLS + GRANT      │
 │ css/01..03           │  HTTPS   │   tablas: ordenes, items, ...  │
-│ js/core/config.js ───┼─────────▶│                                │
+│ js/core/datos.js ────┼─────────▶│                                │
 │ js/core/sesion.js    │   anon   │ RPC (security definer)         │
 │ js/pantallas/*.js    │          │   login_empleado, cobrar_items │
 └──────────────────────┘          └────────────────────────────────┘
@@ -53,10 +53,10 @@ login → dashboard ───┤                    ├─→ tomar-orden → (o
 | `dashboard.html` | `dashboard.js` | ventas del día, órdenes, mesas con cuenta abierta | `pagos_venta`, `ordenes` |
 | `mesas.html` | `mesas.js` | mapa de mesas con su total actual | `mesas`, `ordenes` |
 | `cuentas.html` | `cuentas.js` | cuentas abiertas de una mesa | `ordenes`, `orden_items` |
-| `tomar-orden.html` | `tomar-orden.js` | captura por paquetes | `productos`, `categorias`, `ordenes`, `orden_paquetes`, `orden_items` |
+| `tomar-orden.html` | `tomar-orden.js` | captura por paquetes; la gordita con su panel (`js/core/gordita.js`) | `productos`, `categorias`, `modificador_*`, `modificadores`, `ordenes`, `orden_paquetes`, `orden_items`, `orden_item_modificadores` |
 | `para-llevar.html` | `para-llevar.js` | alta de pedido para llevar | `ordenes` |
-| `pedidos.html` | `pedidos.js` | cola de cocina | `ordenes`, `orden_items` |
-| `pos.html` | `pos.js` | cobro parcial o total | todo lo anterior + RPC `cobrar_items` |
+| `pedidos.html` | `pedidos.js` | cola de cocina, con lo que lleva cada gordita | `ordenes`, `orden_items`, `orden_item_modificadores` |
+| `pos.html` | `pos.js` | cobro parcial o total; agrega gorditas a la cuenta con el mismo panel | todo lo anterior + RPC `cobrar_items` |
 
 El archivo más grande es `js/pantallas/pos.js` (~800 líneas). Para ubicarse:
 `grep -n "function " js/pantallas/pos.js`.
@@ -83,5 +83,5 @@ Ver `.docs/003_deuda/README.md`.
 
 Antes del POS web el negocio operaba con un Excel con macros
 (`InterfazDICIEMBRE.xlsm` y el rediseño `SistemaCuquis_Fase1.xlsm`, en
-`OneDrive\Escritorio\Documentos\GORDITAS CUQUIS`). De ahí salen el catálogo real y las reglas de
-precio que todavía no se han modelado aquí: ver `reglas-negocio.md`.
+`OneDrive\Escritorio\Documentos\GORDITAS CUQUIS`). De ahí salieron el catálogo real y las reglas
+de precio de la gordita, cargados el 2026-12-11/12 (plan 013): ver `reglas-negocio.md`.

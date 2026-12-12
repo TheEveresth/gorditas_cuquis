@@ -14,6 +14,8 @@
 | 2026-12-12 | Agregado el **paso 7**, agregar gorditas desde el cobro, a pedido del usuario. El cobro pasa a ser el 8 y el cierre el 9. |
 | 2026-12-12 | **Paso 7, código.** El usuario decidió compartir la lógica: nuevo `js/core/gordita.js` (precio, botones y panel). `tomar-orden` lo usa para el carrito y `pos` para guardar la gordita directo en la cuenta; la `Gordita` vuelve a la rejilla del cobro. Probado sin escribir en la base. Falta la prueba del usuario con PRUEBA 013. |
 | 2026-12-12 | **Paso 7 cerrado.** El usuario agregó desde el cobro la gordita de requesón de harina a PRUEBA 013: renglón de $17 con Harina 1 y Requesón 2, orden en $93.00, visible en `pedidos`. Comprobado con `select`. Sigue el paso 8, cobrarla. |
+| 2026-12-12 | **Paso 8 cerrado.** El usuario cobró PRUEBA 013: un pago en efectivo de $93.00 = suma de los 6 renglones; orden cerrada. Comprobado con `select`. Sigue el paso 9, cerrar el plan. |
+| 2026-12-12 | **Paso 9: plan cerrado.** Esquema, reglas de negocio y mapa al día; deudas 001 y 002 cerradas; índices y `MEMORY.md` actualizados. |
 
 ## Paso 1 — las reglas, y el error que hubo en medio (2026-11-22)
 
@@ -86,11 +88,14 @@ convención de proponer. La tabla nueva dice de dónde viene la corrección y co
 
 ## Pendiente de resolver
 
+El plan está cerrado. Lo que queda abierto vive en otro lado:
 
-- Dato de prueba en la base: la orden **PRUEBA 013** (`288f28b9-9c02-4078-a055-6c0a76bf917d`),
-  abierta, con 6 renglones ($93.00) y 19 modificadores. Se cobra en el paso 8 y después se acuerda
-  cómo se limpia.
-- Confirmar con el dueño que una pareja sin comisión más un tercer guiso es combinada ($16).
+- Confirmar con el dueño que una pareja sin comisión más un tercer guiso es combinada ($16):
+  está como supuesto en `reglas-negocio.md`.
+- La orden **PRUEBA 013** (`288f28b9-9c02-4078-a055-6c0a76bf917d`), cerrada y cobrada ($93.00),
+  se queda hasta la limpieza previa al despliegue (Candidatos de `.docs/002_specs/README.md`).
+- Los 3 productos de prueba, inactivos, entran en esa misma limpieza.
+- Los privilegios de más de `anon`: deuda 014.
 
 ## Estado BD
 

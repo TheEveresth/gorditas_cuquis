@@ -1,6 +1,6 @@
 # 013 — Precio de la gordita y catálogo real
 
-**Estado:** abierto · Abierto el 2026-11-21
+**Estado:** cerrado · Abierto el 2026-11-21 · Cerrado el 2026-12-12
 
 ## Qué se busca
 

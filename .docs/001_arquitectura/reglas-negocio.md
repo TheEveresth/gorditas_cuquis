@@ -34,34 +34,40 @@ escrito a mano, sin `producto_id`. Es la válvula de escape mientras el catálog
 `productos.precio_empleado` existe y es menor que `precio_venta`, pero **ninguna pantalla lo
 usa todavía**: el consumo del personal (`consumos_empleado`) no está implementado.
 
-## Lo que sigue en el Excel y **no** está modelado
+### Precio de la gordita
+En el sistema desde el **2026-12-12** (plan [013](../002_specs/013_PrecioGordita/)). Las reglas
+salen del Excel (`SistemaCuquis_Fase1.xlsm`) y se confirmaron con el dueño el 2026-11-22 y el
+2026-12-11.
 
-Vienen de las hojas `CATALOGO`, `GUISOS`, `MODIFICADORES` y `EXCEPCIONES` de
-`SistemaCuquis_Fase1.xlsm`. Hoy `productos` solo tiene un `precio_venta` plano, así que nada de
-esto se puede representar sin cambiar el esquema (ver `.docs/003_deuda/002_ReglasPrecioGordita.md`).
+La gordita es **un** producto (`Gordita`, $14) con tres grupos de modificadores: `tortilla`
+(exactamente una), `guiso` (de uno a tres) y `extra` (opcionales). El precio lo arma
+**`js/core/gordita.js`**, en un solo lugar, con lo que dice el catálogo; el cajero no marca
+comisiones. Se guarda ya sumado en `orden_items.precio_unitario`, y lo que llevó, con lo que se
+cobró por cada cosa, en `orden_item_modificadores`.
 
-Corregidas con el dueño el **2026-11-22** (plan [013](../002_specs/013_PrecioGordita/), paso 1).
-Dos renglones de esta tabla decían que las comisiones se acumulaban por guiso; eso era falso y
-venía de una mala lectura. Lo que existe es el **recargo por combinada**.
+| Regla | Detalle | Dónde vive |
+|---|---|---|
+| Precio base | $14 con tortilla de **maíz** | `productos.precio_venta` |
+| Tortilla de harina | **+$1**, y **solo** en la gordita | `modificadores.precio_delta` |
+| Comisión del queso y del requesón | **+$2**, únicamente cuando la gordita es de **puro** queso o de **puro** requesón | `precio_delta` del guiso; aplica solo si es el único |
+| Gordita combinada | dos o tres guisos: **+$2 una sola vez**, en lugar de las comisiones. Una combinada de chicharrón y queso paga el recargo, **no** la comisión del queso | `modificador_grupos.precio_combinada` |
+| Parejas sin comisión | seis parejas de la hoja `EXCEPCIONES`, pedidas **juntas y solas**, cuestan el precio base, sin recargo: Rajas + Frijoles Rojos = **$14**. Con un tercer guiso ya es combinada (supuesto **sin confirmar** con el dueño) | `modificador_excepciones` |
+| Guiso con el queso en el nombre | "Papa con Queso", "Frijoles con Queso" son **un** guiso y no cobran comisión | `precio_delta` 0 |
+| Pedir el guiso solo | "rajas solas" se cobra igual; quitar el queso **no** baja el precio. Va como nota para cocina | nota del renglón |
+| Pico de gallo | extra, **+$2**, se suma siempre | grupo `extra` |
+| Máximo de guisos | **tres** | `modificador_grupos.maximo` |
 
-| Regla | Detalle |
-|---|---|
-| Precio base de la gordita | $14 con tortilla de **maíz** |
-| Tortilla de harina | **+$1** sobre la base, y **solo** en la gordita |
-| Comisión del queso y del requesón | **+$2**, y únicamente cuando la gordita es de **puro** queso o de **puro** requesón |
-| Gordita combinada | dos o tres guisos: **+$2 una sola vez**, por combinar. No $2 por guiso, y es el mismo recargo con dos que con tres |
-| La comisión y el recargo no se juntan | una combinada de chicharrón y queso paga el recargo, **no** la comisión del queso |
-| El queso que viene en el nombre | "Papas con queso", "Rajas con queso" son **un** guiso y no cobran comisión: el queso ya va de ley |
-| Pedir el guiso solo | "rajas solas" se cobra como gordita normal; quitar el queso **no** baja el precio |
-| Máximo de guisos | **tres** |
-| Parejas sin comisión | seis parejas de la hoja `EXCEPCIONES`, pedidas **juntas y solas**, cuestan el precio base: Rajas + Frijoles Rojos = **$14**, sin recargo de combinada (confirmado el 2026-12-11). Con un tercer guiso, supuesto sin confirmar: combinada |
-| Pico de gallo | extra de la gordita, **+$2**, se suma siempre |
-| Descuento al personal | **−$2** sobre el precio resultante |
+Ejemplos, con tortilla de maíz: rajas sola **$14**; rajas con queso **$14**; rajas con frijoles
+rojos **$14**; de puro queso **$16**; chicharrón y queso **$16**; frijoles, huevo y chicharrón
+**$16**; los mismos tres de harina **$17**; puro queso con pico de gallo **$18**.
 
-Ejemplos, todos con tortilla de maíz: rajas con queso **$14**; rajas solas **$14**; de puro queso
-**$16**; chicharrón y queso **$16**; frijoles, huevo y chicharrón **$16**.
+Para cambiar un precio o dar de alta un guiso hoy hace falta un script: la pantalla de
+catálogos todavía no existe.
 
-El catálogo real ya está en la base desde el 2026-12-11: 41 productos de precio plano, la `Gordita`, 16 guisos y 6 parejas sin comisión. Las reglas de precio de la gordita todavía no las aplica ninguna pantalla (plan 013, paso 5).
+### Descuento al personal — **todavía no**
+**−$2** sobre el precio resultante. El modelo lo soporta (un modificador con `precio_delta`
+negativo), pero quién lo autoriza y cómo se registra es el módulo `consumos_empleado`, sin
+pantalla.
 
 ## Cosas que el sistema todavía no sabe hacer
 

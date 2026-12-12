@@ -231,7 +231,7 @@ siguen agregando con un toque.
 
 ---
 
-## Paso 8 — Cobrar y comprobar que la base no cambió de opinión
+## Paso 8 — Cobrar y comprobar que la base no cambió de opinión · **hecho el 2026-12-12**
 
 Archivos: ninguno (verificación)
 
@@ -242,12 +242,22 @@ Criterio de aceptación: `pagos_venta.monto` de ese cobro es igual a la suma de
 `cantidad * precio_unitario` de los renglones cobrados, con la combinada de $16 dentro. Los datos
 de prueba que queden se avisan y se acuerda cómo se limpian (skill `verificar-cambio`).
 
+**Resultado (2026-12-12), comprobado con `select`:** el usuario cobró PRUEBA 013 completa, en
+efectivo. Un solo `pagos_venta` de **$93.00**, igual a la suma de `cantidad * precio_unitario`
+de los 6 renglones (las dos combinadas de $16 y la de requesón de harina de $17 dentro); los
+6 renglones `pagado`; la orden `cerrada`, con `closed_at` y `estado_preparacion = entregado`.
+`cobrar_items` no se tocó y cobró bien los renglones con modificadores.
+
 ---
 
-## Paso 9 — Cerrar
+## Paso 9 — Cerrar · **hecho el 2026-12-12**
 
 Archivos: `.docs/001_arquitectura/esquema-bd.md`, `reglas-negocio.md`,
 `.docs/003_deuda/001_*`, `002_*`, `012_*`, `README.md` de deuda y de specs, `04_avance.md`
 
 Las tablas nuevas al esquema; las reglas de precio pasan a "ya está en el sistema"; se cierran
 las deudas 001 y 002 (la 012 se cerró en el paso 6); el plan pasa a `cerrado`. Código y documentación en commits separados.
+
+Hecho el 2026-12-12: `esquema-bd.md` (las cuatro tablas y la columna), `reglas-negocio.md`
+(sección "Precio de la gordita" en lo que ya está en el sistema), `mapa-sistema.md`, deudas 001 y
+002 cerradas, índices de deuda y de planes, `MEMORY.md`. Este paso no tocó código.

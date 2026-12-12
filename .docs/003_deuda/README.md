@@ -9,8 +9,8 @@ Candidatos.
 
 | `NNN` | Deuda | Riesgo | Estado |
 |---|---|---|---|
-| [001](001_CatalogoNoCargado.md) | El catálogo real no está cargado | alto | en curso |
-| [002](002_ReglasPrecioGordita.md) | Las reglas de precio no se pueden representar | alto | abierta |
+| [001](001_CatalogoNoCargado.md) | El catálogo real no está cargado | alto | **cerrada** 2026-12-12 |
+| [002](002_ReglasPrecioGordita.md) | Las reglas de precio no se pueden representar | alto | **cerrada** 2026-12-12 |
 | [003](003_PedidosSoloParaLlevar.md) | Cocina no ve las órdenes de mesa | medio | **cerrada** 2026-11-21 |
 | [004](004_TablasSinPoliticas.md) | 16 tablas con RLS y sin políticas | bajo | abierta |
 | [005](005_CdnSinVersion.md) | El CDN de Supabase no fija versión | medio | **cerrada** 2026-11-21 |

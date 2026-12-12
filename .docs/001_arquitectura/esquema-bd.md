@@ -1,7 +1,8 @@
 # Esquema de la base
 
 Proyecto de Supabase **`fkzargiqommrbagqnemm`**, Postgres 17, esquema `public`. Todas las tablas
-tienen RLS prendido. `NN` = no acepta nulos. Tomado de `information_schema` el **2026-11-14**.
+tienen RLS prendido. `NN` = no acepta nulos. Tomado de `information_schema` el **2026-11-14**;
+las tablas de modificadores y `productos.grupos_modificadores`, el **2026-12-11** (plan 013).
 
 Este archivo es la referencia: **no se consulta la base para saber qué columnas hay.** Si al
 trabajar se descubre que cambió, se actualiza aquí y se avisa.
@@ -60,11 +61,40 @@ cobrado_por uuid, fecha timestamptz
 ### `productos`, `categorias`, `mesas`
 ```
 productos:  id uuid NN, categoria_id uuid, nombre text NN,
-            precio_venta numeric NN, precio_empleado numeric NN, activo boolean, created_at
+            precio_venta numeric NN, precio_empleado numeric NN, activo boolean, created_at,
+            grupos_modificadores text[]
 categorias: id uuid NN, nombre text NN, activa boolean
 mesas:      id uuid NN, numero integer NN, nombre text, activa boolean
 ```
-`productos` no tiene política de `insert`: no hay pantalla de administración.
+`productos` no tiene política de `insert`: no hay pantalla de administración. `nombre` **no** es
+único (el seed lo cuida con `where not exists`); `categorias.nombre` sí.
+`grupos_modificadores` dice qué grupos acepta el producto: `{tortilla,guiso,extra}` en la
+`Gordita` y nulo en todo lo demás.
+
+### Modificadores de la gordita (plan 013)
+```
+modificador_grupos:       clave text NN (pk), nombre text NN, minimo integer NN,
+                          maximo integer, precio_combinada numeric NN, orden integer NN
+modificadores:            id uuid NN, grupo text NN -> modificador_grupos.clave, nombre text NN,
+                          precio_delta numeric NN, activo boolean NN, created_at
+                          unique (grupo, nombre)
+modificador_excepciones:  modificador_id uuid NN, con_modificador_id uuid NN, motivo text
+                          pk (los dos), check (distintos); los dos -> modificadores.id
+orden_item_modificadores: id uuid NN, orden_item_id uuid NN -> orden_items (on delete cascade),
+                          modificador_id uuid -> modificadores, nombre text NN,
+                          precio_delta numeric NN, created_at
+```
+- Grupos: `tortilla` 1-1, `guiso` 1-3 con `precio_combinada` 2, `extra` 0-sin tope.
+  `maximo` nulo = sin tope.
+- `precio_combinada > 0`: con dos o más del grupo se cobra eso **una vez, en lugar** de los
+  `precio_delta`; salvo que sean exactamente dos y formen una fila de `modificador_excepciones`
+  (en cualquier orden), que no cobran nada.
+- `orden_item_modificadores` **copia** `nombre` y `precio_delta`, y lo copiado es **lo que se
+  cobró** por ese modificador (en una combinada el queso va en 0). El recargo va como una fila
+  más, `Combinada`, con `modificador_id` nulo. Invariante:
+  `orden_items.precio_unitario = productos.precio_venta + suma de los precio_delta del renglón`.
+- Permisos de `anon`: `select` en las tres de catálogo; `select`, `insert`, `update`, `delete`
+  en `orden_item_modificadores`. Ver la deuda 014 para los privilegios de más.
 
 ### `empleados` — **no legible desde el navegador**
 ```
