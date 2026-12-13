@@ -7,6 +7,9 @@ plan 013)
 pago solo entra por `cobrar_items_pagos`. Las tablas de caja nuevas solo tienen `SELECT`. Lo demás
 de esta deuda sigue igual.
 
+**Relacionada 2026-12-12 (cierre del plan 018):** la deuda [019](019_OperacionesSinToken.md),
+las escrituras del día sin token ni permiso en la base. Conviene cerrarlas juntas.
+
 Además de los permisos que dan los scripts, `anon` tiene en las tablas de `public` el
 privilegio `TRUNCATE` y otros que el POS no usa: `TRIGGER`, `REFERENCES` y, por ser Postgres 17,
 `MAINTAIN`. Visto en las cuatro tablas nuevas del plan 013 y en `productos`, `categorias`,
@@ -38,7 +41,7 @@ partes:
    references, maintain on tables from anon, authenticated;`, para que las tablas nuevas ya no
    nazcan con ellos.
 
-Antes de escribirlo hay que comprobar que ninguna RPC (`cobrar_items`, `login_empleado`) ni el
+Antes de escribirlo hay que comprobar que ninguna RPC (`cobrar_items_pagos`, `iniciar_sesion`) ni el
 disparador `ensure_rls` dependan de esos privilegios. Los `SELECT`, `INSERT`, `UPDATE` y
 `DELETE` que sí usa el POS no se tocan.
 

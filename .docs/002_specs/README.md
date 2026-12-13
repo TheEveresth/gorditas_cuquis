@@ -7,8 +7,10 @@ empezar, así que no crece a resumen. El procedimiento está en la skill `plan-c
 |---|---|---|---|
 | [009](009_DeudasBd/) | Deudas de la base | abierto | `revoke` de `rls_auto_enable()`; script escrito, sin ejecutar |
 | [013](013_PrecioGordita/) | Precio de la gordita y catálogo real | **cerrado** 2026-12-12 | catálogo real cargado; la gordita se captura y se cobra con sus guisos en `tomar-orden` y `pos` |
-| [015](015_AjustesOperacion/) | Ajustes de operación tras el rediseño | en curso | 12 ajustes: validaciones, paquetes, ticket, estados de mesa, subcategorías, historial |
+| [015](015_AjustesOperacion/) | Ajustes de operación tras el rediseño | **cerrado** 2026-12-12 | 12 ajustes: validaciones, paquetes, ticket, estados de mesa, subcategorías, historial |
 | [016](016_CajaYCancelacion/) | Caja, pago dividido y cancelación | **cerrado** 2026-12-12 | apertura y corte de caja, pago efectivo + tarjeta, cancelar pedidos con autorización de admin |
+| [017](017_CatalogosAdmin/) | Catálogos de administración | **cerrado** 2026-12-12 | productos, categorías, gordita, mesas y empleados desde el POS, con sesión verificada por la base |
+| [018](018_UsuariosRolesPermisos/) | Usuarios, roles y permisos | **cerrado** 2026-12-12 | separa el personal de quién entra al sistema; roles editables con permisos de pantalla y de acción |
 
 Estados: `abierto` (escrito, sin empezar), `en curso`, `cerrado`.
 
@@ -39,13 +41,8 @@ Si el número choca, se avisa y se propone el siguiente libre. No se renombra si
 
 En orden de lo que más haría falta, según `.docs/003_deuda/` y las reglas de negocio:
 
-1. Pantalla de administración de catálogos (productos, categorías, mesas, empleados, guisos):
-   es lo que sigue al plan 013, porque cargar el catálogo por script cada vez que cambia un
-   precio no se sostiene.
-2. Roles y permisos: hay `admin` y `cajero`; el plan 016 usa el rol solo para cancelar. Un
-   esquema completo de permisos va con la administración de empleados.
-3. Reporteadores (ventas, cortes por periodo, cancelaciones por motivo).
-4. Proveedores y gastos; luego nómina (empieza por levantar las reglas con el dueño) e
+1. Reporteadores (ventas, cortes por periodo, cancelaciones por motivo).
+2. Proveedores y gastos; luego nómina (empieza por levantar las reglas con el dueño) e
    inventario. Cada módulo es su propio plan.
 
 Antes de subir a producción (decidido el 2026-12-12): catálogos, reportes, proveedores y
@@ -57,6 +54,7 @@ que sirva. Decidido el 2026-12-12: mientras sigamos en desarrollo, los datos de 
 quedan. Hay que inventariarlos antes de escribirlo (pagos de abril-mayo, los 5 del 2026-11-21,
 PRUEBA 013 y los productos de prueba inactivos).
 
-Ya no está en la lista: cargar el catálogo y modelar el precio de la gordita, que fue el plan
+Ya no está en la lista: la administración de catálogos, que es el plan
+[017](017_CatalogosAdmin/); roles y permisos, que es el plan [018](018_UsuariosRolesPermisos/); cargar el catálogo y modelar el precio de la gordita, que fue el plan
 [013](013_PrecioGordita/), cerrado el 2026-12-12; y que `pedidos.html` muestre las órdenes de mesa,
 hecho el 2026-11-21 (deuda 003).

@@ -12,7 +12,7 @@ Navegador                         Supabase (fkzargiqommrbagqnemm)
 │ css/01..03           │  HTTPS   │   tablas: ordenes, items, ...  │
 │ js/core/datos.js ────┼─────────▶│                                │
 │ js/core/sesion.js    │   anon   │ RPC (security definer)         │
-│ js/pantallas/*.js    │          │   login_empleado, cobrar_items │
+│ js/pantallas/*.js    │          │   iniciar_sesion, cobrar_...   │
 └──────────────────────┘          └────────────────────────────────┘
 ```
 
@@ -30,9 +30,11 @@ login → dashboard ───┤                    ├─→ tomar-orden → (o
                                             orden cerrada
 ```
 
-1. **Entrar.** `index.html` pide número de empleado y contraseña. La contraseña se verifica con
-   `bcrypt` **dentro de la base** (RPC `login_empleado`); el navegador no puede leer la tabla
-   `empleados`. El empleado que vuelve queda en `localStorage`.
+1. **Entrar.** `index.html` pide número de empleado y contraseña. La contraseña del **usuario**
+   (`usuarios`, plan 018) se verifica con `bcrypt` **dentro de la base** (RPC
+   `iniciar_sesion`), que devuelve un token de 12 horas y los permisos (rol + extras). Lo que
+   vuelve queda en `localStorage`; `sesion.js` manda a cada quien solo a las pantallas que su
+   rol permite y el menú solo muestra esas.
 2. **Abrir cuenta.** De mesa (`mesas` → `cuentas`) o para llevar (`tomar-orden`,
    tipo "Para llevar"; la pantalla `para-llevar` se quitó el 2026-12-12, plan 015). Se crea un
    renglón en `ordenes` con `estado = 'abierta'` y `tipo = 'local' | 'para_llevar'`.
@@ -50,7 +52,7 @@ login → dashboard ───┤                    ├─→ tomar-orden → (o
 
 | Pantalla | Script | Qué hace | Tablas que toca |
 |---|---|---|---|
-| `index.html` | `js/pantallas/index.js` | login | RPC `login_empleado` |
+| `index.html` | `js/pantallas/index.js` | login | RPC `iniciar_sesion` (y `cerrar_sesion` al salir) |
 | `dashboard.html` | `dashboard.js` | ventas del día, órdenes, mesas con cuenta abierta | `pagos_venta`, `ordenes` |
 | `mesas.html` | `mesas.js` | mapa de mesas con su total actual | `mesas`, `ordenes` |
 | `cuentas.html` | `cuentas.js` | cuentas abiertas de una mesa | `ordenes`, `orden_items` |
@@ -59,6 +61,10 @@ login → dashboard ───┤                    ├─→ tomar-orden → (o
 | `pos.html` | `pos.js` | cobro parcial o total; agrega gorditas a la cuenta con el mismo panel; ticket de venta al cerrar | todo lo anterior + RPC `cobrar_items` |
 | `tomar-orden.html?editar=<id>` | `tomar-orden.js` | editar una orden abierta: agregar productos (comanda solo de lo agregado); no resta lo cobrado ni lo ya servido | `ordenes`, `orden_paquetes`, `orden_items`, `orden_item_modificadores` |
 | `caja.html` | `caja.js` | abrir la caja con su fondo, entradas y retiros de efectivo, corte a ciegas e impresión; cortes anteriores (plan 016) | `cortes_caja`, `movimientos_caja`, `pagos_venta` (lectura); escribe solo por RPC: `abrir_caja`, `registrar_movimiento_caja`, `cerrar_caja` |
+| `catalogos.html` | `catalogos.js` | solo admin, por pestañas: productos, categorías (un nivel), gordita (guisos, tortillas, extras, combinada y parejas sin comisión) y mesas; alta, cambio, activar o desactivar | `productos`, `categorias`, `modificador_grupos`, `modificadores`, `modificador_excepciones`, `mesas` (lectura); escribe solo por RPC `admin_*` con el token de la sesión |
+| `empleados.html` | `empleados.js` | permiso `empleados`: el personal (número, nombre, teléfono, sueldo solo con `ver_sueldos`); alta, cambio, activar o desactivar; dice quién entra al sistema | lee y escribe solo por RPC (`admin_listar_empleados`, `admin_guardar_empleado`) con el token de la sesión; `empleados` no se lee directo |
+| `usuarios.html` | `usuarios.js` | permiso `usuarios`: quién del personal entra al sistema, rol, permisos extra, contraseña, activar o desactivar | `permisos` (lectura); lo demás por RPC (`admin_listar_usuarios`, `admin_empleados_sin_usuario`, `admin_listar_roles`, `admin_guardar_usuario`) con el token |
+| `roles.html` | `roles.js` | permiso `roles`: roles con sus permisos (pantallas y acciones), alta, cambio, activar o desactivar | `permisos` (lectura); `admin_listar_roles` y `admin_guardar_rol` con el token |
 | `historial.html` | `historial.js` | todas las órdenes con filtros combinables (número, nombre, teléfono, fechas de alta, estado); detalle, comanda, ticket o abrir la cuenta | `ordenes`, `orden_items`, `pagos_venta` (solo lectura) |
 
 El archivo más grande es `js/pantallas/pos.js` (~800 líneas). Para ubicarse:
@@ -85,8 +91,10 @@ en `decisiones.md`.
 
 ## Qué falta
 
-Sin pantalla todavía: gastos, nómina, inventario y administración de catálogos
-(productos, mesas, empleados). Las tablas de esos módulos ya existen, vacías y sin políticas.
+Sin pantalla todavía: gastos, nómina e inventario. Las tablas de esos módulos ya existen,
+vacías y sin políticas. (Catálogos y empleados ya tienen pantalla: plan 017; usuarios, roles y
+permisos: plan 018.) Tomar órdenes, cobrar y la caja todavía no reciben el token: su permiso lo
+revisa solo el navegador (deuda 019).
 Ver `.docs/003_deuda/README.md`.
 
 ## De dónde viene

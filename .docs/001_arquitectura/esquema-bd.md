@@ -3,7 +3,9 @@
 Proyecto de Supabase **`fkzargiqommrbagqnemm`**, Postgres 17, esquema `public`. Todas las tablas
 tienen RLS prendido. `NN` = no acepta nulos. Tomado de `information_schema` el **2026-11-14**;
 las tablas de modificadores y `productos.grupos_modificadores`, el **2026-12-11** (plan 013);
-`ordenes.folio`, `categorias.padre_id` y el estado `servido`, el **2026-12-12** (plan 015).
+`ordenes.folio`, `categorias.padre_id` y el estado `servido`, el **2026-12-12** (plan 015); caja,
+cancelación, sesiones, bitácora, usuarios, roles y permisos, el **2026-12-12** (planes 016, 017 y
+018, con el script 018/08 ya corrido).
 
 Este archivo es la referencia: **no se consulta la base para saber qué columnas hay.** Si al
 trabajar se descubre que cambió, se actualiza aquí y se avisa.
@@ -16,14 +18,19 @@ id uuid NN, folio bigint NN identity unique, mesa_id uuid, cliente_id uuid, empl
 tipo text NN, estado text NN, estado_preparacion text,
 fecha_programada timestamptz, subtotal numeric, descuento numeric, total numeric,
 created_at timestamptz, closed_at timestamptz,
-referencia text, nombre_cliente text, telefono_cliente text, excepciones text, notas text
+referencia text, nombre_cliente text, telefono_cliente text, excepciones text, notas text,
+folio bigint NN, cancelada_at timestamptz, cancelada_por uuid, cancelacion_autorizo uuid,
+motivo_cancelacion text, detalle_cancelacion text
 ```
 - Las tres columnas son `text` con un `check`, no enums. Lo que el `check` permite y lo que el
   POS usa de verdad no es lo mismo; comprobado el 2026-11-21 con `pg_get_constraintdef`:
 - `tipo`: el `check` permite `local` | `para_llevar` | `domicilio` | `programado`. El POS solo
   escribe los dos primeros; los otros dos quedaron del diseño del Excel y no tienen pantalla.
 - `estado`: el `check` permite `abierta` | `cerrada` | `cancelada`. `cobrar_items` la cierra
-  cuando no queda nada pendiente. **Nada cancela una orden todavía.**
+  cuando no queda nada pendiente. La cancela la RPC `cancelar_pedido` (plan 018), que llena
+  `cancelada_at`, `cancelada_por`, `cancelacion_autorizo` (los dos -> `empleados.id`),
+  `motivo_cancelacion` (`cliente_se_fue` | `error_captura` | `duplicado` | `otro`) y
+  `detalle_cancelacion` (obligatorio con `otro`). Solo sin nada cobrado.
 - `estado_preparacion`: el `check` permite `pendiente` | `en_produccion` | `servido` | `listo` |
   `entregado`, y el default es `pendiente`. Una orden de mesa nace `pendiente` y va a `servido`
   ("Comiendo", botón "Marcar servida") y a `listo` ("Listo para cobrar", botón "Pidió la
@@ -54,11 +61,13 @@ nombre_personalizado text, notas text, pagado boolean
 ### `pagos_venta` — un cobro
 ```
 id uuid NN, orden_id uuid NN, metodo_pago text NN, monto numeric NN,
-cobrado_por uuid, fecha timestamptz
+cobrado_por uuid, fecha timestamptz, corte_id uuid, efectivo_recibido numeric, cambio numeric
 ```
 - `metodo_pago`: `efectivo` | `tarjeta` | `transferencia`.
 - `cobrado_por` → `empleados.id` (llave foránea: un id inventado revienta el insert).
-- **No guarda lo recibido ni el cambio.** Se calculan y se muestran, nada más.
+- `corte_id` -> `cortes_caja.id`: el corte en el que entró el pago (plan 016). Un pago de
+  una cuenta dividida es una fila por método (`cobrar_items_pagos`).
+- `efectivo_recibido` y `cambio` solo en efectivo, para el ticket (plan 016).
 - Los pagos **anteriores al 2026-11-14** traen el monto inflado (se guardaba lo recibido en
   efectivo). Cualquier reporte filtra por fecha. Ver `MEMORY.md`.
 
@@ -102,23 +111,88 @@ orden_item_modificadores: id uuid NN, orden_item_id uuid NN -> orden_items (on d
 - Permisos de `anon`: `select` en las tres de catálogo; `select`, `insert`, `update`, `delete`
   en `orden_item_modificadores`. Ver la deuda 014 para los privilegios de más.
 
-### `empleados` — **no legible desde el navegador**
+### Caja (plan 016)
 ```
-id uuid NN, rol_sistema_id uuid, numero_empleado text NN, nombre text NN, telefono text,
-password_hash text NN, sueldo_semanal numeric NN, activo boolean NN, created_at timestamptz
+cortes_caja:      id uuid NN, folio bigint NN identity unique, estado text NN (abierto|cerrado),
+                  abierto_por uuid NN, abierto_at timestamptz NN, fondo_inicial numeric NN,
+                  cerrado_por uuid, cerrado_at timestamptz, ventas_efectivo numeric,
+                  ventas_tarjeta numeric, entradas numeric, retiros numeric,
+                  efectivo_esperado numeric, efectivo_contado numeric, diferencia numeric,
+                  notas text
+movimientos_caja: id uuid NN, corte_id uuid NN, tipo text NN (entrada|retiro), monto numeric NN,
+                  motivo text NN, registrado_por uuid NN, created_at timestamptz NN
 ```
-`anon` no tiene `select` aquí, a propósito: la tabla guarda el hash y el sueldo. El único acceso
-es la RPC `login_empleado`, que devuelve cinco columnas y nunca el hash ni el sueldo.
+- Índice único parcial: solo una caja `abierto` a la vez.
+- Los importes del corte los calcula y guarda `cerrar_caja`; no cambian si después se corrige
+  algo. `anon` solo lee; abrir, mover y cerrar van por RPC.
+
+### `empleados` — el personal; **no legible desde el navegador**
+```
+id uuid NN, numero_empleado text NN unique, nombre text NN, telefono text,
+sueldo_semanal numeric NN, activo boolean NN, created_at timestamptz
+```
+- Desde el plan 018 es solo el personal: quien entra al sistema está en `usuarios`.
+- `rol_sistema_id` y `password_hash` se borraron con el script 018/08 (2026-12-12).
+- `anon` no tiene `select`: guarda el sueldo. Se lee por RPC (`admin_listar_empleados`, que
+  esconde el sueldo sin `ver_sueldos`; `nombres_empleados`, que da solo id y nombre).
+
+### Sesiones y bitácora (plan 017)
+```
+sesiones_empleado:  token uuid NN (pk), empleado_id uuid NN, creada_at timestamptz NN,
+                    expira_at timestamptz NN, cerrada_at timestamptz
+bitacora_catalogos: id bigint NN, fecha timestamptz NN, empleado_id uuid NN, tabla text NN,
+                    registro text NN, accion text NN (alta|cambio), antes jsonb, despues jsonb
+```
+- El token lo da `iniciar_sesion` y lo revisan las RPC que escriben catálogos, usuarios, roles y
+  cancelaciones. Ninguna de las dos tablas es legible por `anon`.
+- Cada alta o cambio de un catálogo, empleado, usuario o rol deja una fila con el antes y el
+  después (sin contraseñas).
+
+### Usuarios, roles y permisos (plan 018)
+```
+permisos:         clave text NN (pk), nombre text NN, tipo text NN (pantalla|accion),
+                  descripcion text, orden integer NN
+roles_sistema:    id uuid NN, nombre text NN, descripcion text, created_at, activo boolean NN
+rol_permisos:     rol_id uuid NN -> roles_sistema, permiso text NN -> permisos   (pk los dos)
+usuarios:         id uuid NN, empleado_id uuid NN unique -> empleados, password_hash text NN,
+                  rol_id uuid NN -> roles_sistema, activo boolean NN, created_at timestamptz NN
+usuario_permisos: usuario_id uuid NN -> usuarios, permiso text NN -> permisos  (pk los dos)
+```
+- 16 permisos: 11 de pantalla (`panel`, `nueva_orden`, `mesas`, `pedidos`, `cobro`,
+  `historial`, `caja`, `catalogos`, `empleados`, `usuarios`, `roles`) y 5 de acción
+  (`cancelar_pedido`, `autorizar_cancelacion`, `caja_corte`, `caja_movimientos`,
+  `ver_sueldos`).
+- Lo que puede alguien = lo de su rol + sus extras (`usuario_permisos`), y solo si el usuario,
+  su empleado y su rol están activos (`permisos_de_empleado`).
+- Se entra con `empleados.numero_empleado` y `usuarios.password_hash` (bcrypt): los nombres se
+  repiten.
+- `anon` solo lee `permisos` (nombres del catálogo). Lo demás va por RPC con token.
+- Siempre debe quedar al menos un usuario que pueda entrar con `usuarios` y `roles`
+  (`revisar_quien_administra`, llamada al guardar usuario, rol o empleado).
 
 ## Funciones (RPC)
 
 | Función | Qué hace |
 |---|---|
-| `login_empleado(p_numero text, p_password text)` | Verifica la contraseña con `extensions.crypt` (bcrypt) y devuelve `id, numero_empleado, nombre, telefono, rol_sistema_id`. `security definer`, ejecutable por `anon`. |
-| `cobrar_items(p_orden_id uuid, p_item_ids uuid[], p_metodo text, p_empleado_id uuid)` | En una transacción: bloquea los renglones, suma `cantidad * precio_unitario` de los **no pagados** seleccionados, inserta en `pagos_venta`, marca `pagado`, y si no queda pendiente cierra la orden. Devuelve `jsonb` con `total_cobrado`, `items_cobrados`, `pendientes`, `cerrada`. Falla si la selección está vacía o ya estaba cobrada. |
+Leídas de `pg_proc` el 2026-12-12. Todas `security definer` con `search_path` fijo y
+`revoke all from public`; la columna dice si `anon` la ejecuta.
 
-Las dos son `security definer` con `search_path` fijo, `revoke all from public` y
-`grant execute to anon`.
+| Función | anon | Qué hace |
+|---|---|---|
+| `iniciar_sesion(p_numero, p_password)` | sí | Revisa número y contraseña del usuario (bcrypt) y devuelve id, número, nombre, teléfono, `rol_sistema_id` (el `rol_id` del usuario), rol, token, `expira_at` y `permisos text[]`. |
+| `cerrar_sesion(p_token)` | sí | Cierra la sesión del token. |
+| `nombres_empleados()` | sí | id y nombre de todo el personal, para mostrar quién hizo qué. |
+| `cobrar_items_pagos(p_orden_id, p_item_ids, p_pagos jsonb, p_empleado_id)` | sí | El cobro (plan 016): suma en la base lo no pagado de los renglones elegidos, acepta uno o varios métodos que deben sumar eso, los asigna a la caja abierta, marca `pagado` y cierra la orden si no queda nada. Falla sin caja abierta. |
+| `cobrar_items(…)` | **no** | El cobro anterior, de un solo método. Ya no se usa; se le quitó a `anon` (016/06). |
+| `cerrar_orden_pagada(p_orden_id)` | sí | Cierra una cuenta que quedó sin renglones pendientes. |
+| `abrir_caja(p_empleado_id, p_fondo)` · `registrar_movimiento_caja(p_empleado_id, p_tipo, p_monto, p_motivo)` · `cerrar_caja(p_empleado_id, p_efectivo_contado, p_notas)` | sí | La caja. **Sin token**: los permisos `caja_corte` y `caja_movimientos` solo los revisa la pantalla (límite del plan 018). |
+| `cancelar_pedido(p_token, p_orden_id, p_motivo, p_detalle, p_autoriza_numero, p_autoriza_password)` | sí | Cancela una orden abierta sin pagos. Pide `cancelar_pedido`; con `autorizar_cancelacion` se autoriza solo, sin él valida número y contraseña de un usuario que lo tenga. |
+| `admin_guardar_producto`, `admin_guardar_categoria`, `admin_guardar_mesa`, `admin_guardar_modificador`, `admin_guardar_precio_combinada`, `admin_agregar_pareja`, `admin_quitar_pareja` | sí | Catálogos (plan 017), con token y permiso `catalogos`; dejan bitácora. |
+| `admin_listar_empleados(p_token)` · `admin_guardar_empleado(p_token, p_id, p_numero, p_nombre, p_telefono, p_sueldo_semanal, p_activo)` | sí | El personal, permiso `empleados`; el sueldo solo con `ver_sueldos`. |
+| `admin_listar_usuarios` · `admin_empleados_sin_usuario` · `admin_guardar_usuario(p_token, p_id, p_empleado_id, p_rol_id, p_activo, p_password, p_permisos_extra)` | sí | Usuarios, permiso `usuarios`. Contraseña y extras nulos = no cambian. |
+| `admin_listar_roles` · `admin_guardar_rol(p_token, p_id, p_nombre, p_descripcion, p_activo, p_permisos)` | sí | Roles: listar con `roles` o `usuarios`; guardar con `roles`. |
+| `sesion_con_permiso(p_token, p_permiso)` · `permisos_de_empleado(p_empleado_id)` · `revisar_quien_administra()` · `admin_de_sesion(p_token)` | no | Internas: las llaman las de arriba. |
+| `rls_auto_enable()` | no | De Supabase; ver la deuda 014. |
 
 ## Tablas que existen y nadie usa
 
@@ -130,7 +204,7 @@ estrenar. Al darles pantalla hacen falta política **y** `GRANT`.
 | Nómina | `periodos_nomina`, `nomina_empleado`, `empleado_puestos`, `puestos`, `incentivos_empleado`, `multas_empleado`, `prestamos_empleado` |
 | Inventario | `insumos`, `recetas`, `movimientos_inventario`, `proveedores` |
 | Gastos | `gastos`, `pagos_gasto` |
-| Otros | `clientes`, `consumos_empleado`, `roles_sistema` |
+| Otros | `clientes`, `consumos_empleado` |
 
 ## Permisos: cómo se revisan
 

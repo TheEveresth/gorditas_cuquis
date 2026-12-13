@@ -16,19 +16,19 @@ Criterio de aceptación: en el navegador, con las escrituras bloqueadas:
 - no existe `para-llevar.html` ni enlace a ella;
 - el cobro solo ofrece Efectivo y Tarjeta.
 
-## Paso 2 — Descartar un paquete en el cobro (3b)
+## Paso 2 — Descartar un paquete en el cobro (3b) · **hecho el 2026-12-12**
 
 Archivos: `js/pantallas/pos.js`, `js/core/datos.js`
 Criterio: un paquete sin renglones pagados se descarta tras confirmar; uno con algo pagado no
 ofrece la acción. Lo prueba el usuario en una cuenta de prueba (escribe en la base).
 
-## Paso 3 — Impresión directa (5)
+## Paso 3 — Impresión directa (5) · **probado por el usuario el 2026-12-12**
 
 Sin código. En la PC de caja: Chrome o Edge (Opera GX no garantiza la opción), un acceso directo
 con `--kiosk-printing`, la térmica como impresora predeterminada y papel de 58 mm en el driver.
 Criterio: "Imprimir" saca el papel sin mostrar el diálogo. Lo prueba el usuario.
 
-## Paso 4 — Ticket de venta (7) · **hecho el 2026-12-12**, falta prueba física
+## Paso 4 — Ticket de venta (7) · **hecho el 2026-12-12**
 
 Archivos: `js/core/ticket.js` (nuevo), `js/pantallas/pos.js`, `img/logo-ticket.png` (logo en
 negro, generado de `img/logo.png`).

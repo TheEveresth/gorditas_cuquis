@@ -21,6 +21,7 @@ Candidatos.
 | [011](011_TomarOrdenPierdeLaMesa.md) | Tomar orden pierde la mesa de la que vienes | alto | **cerrada** 2026-11-21 |
 | [012](012_TotalCuentaIncluyeLoPagado.md) | "Total cuenta" incluye lo ya pagado | bajo | **cerrada** 2026-12-11 |
 | [014](014_PrivilegiosDeMasAnon.md) | `anon` tiene `TRUNCATE`, `TRIGGER` y `REFERENCES` en todas las tablas | bajo | abierta |
+| [019](019_OperacionesSinToken.md) | Tomar órdenes, cobrar y la caja no revisan permisos en la base | medio | abierta |
 
 Estados: `abierta`, `en curso`, `aceptada` (se decidió vivir con ella), `cerrada`.
 

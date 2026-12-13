@@ -191,3 +191,12 @@ especiales; ninguna bebida activa en Bebidas. `99` sin ejecutar.
 Ejecutado por el usuario el 2026-12-12: `06`. Comprobado con consultas de solo lectura:
 `cerrar_orden_pagada` existe con `EXECUTE` para `anon`. Según el usuario, en su prueba todo
 funcionó bien.
+
+## 2026-12-12 — Plan cerrado
+
+El usuario confirmó en el chat que hizo las pruebas pendientes y que todo salió bien: guardar
+una edición con su comanda de lo agregado, cambiar de mesa al editar, descartar un paquete en el
+cobro, la impresión sin diálogo y los márgenes del ticket en papel. Con eso quedan hechos los
+ocho pasos.
+
+Sin ejecutar y sin necesidad de ejecutarlo: `99_rollback_ajustes_operacion.sql`.
