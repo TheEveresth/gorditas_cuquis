@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Empleados | Gorditas Cuquis</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="stylesheet" href="css/01-base.css?v=2026-12-12u">
+  <link rel="stylesheet" href="css/02-componentes.css?v=2026-12-12u">
+  <link rel="stylesheet" href="css/03-pantallas.css?v=2026-12-12u">
+</head>
+<body data-pantalla="empleados">
+
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar" aria-label="Navegación principal"></aside>
+  <div class="drawer-fondo" id="drawerFondo"></div>
+
+  <div class="app-main">
+    <header class="topbar" id="topbar">
+      <div class="topbar-titulo">
+        <h1>Empleados</h1>
+        <p>El personal del negocio</p>
+      </div>
+    </header>
+
+    <!-- Comparte el acomodo de Catálogos: filtros fijos y solo la tabla se desplaza -->
+    <main class="page catalogos-pagina">
+      <div class="page-ancho catalogos">
+        <!-- Sin el permiso Empleados se ve solo esto; la base no da la lista de todos modos -->
+        <section class="panel oculto" id="sinAcceso"></section>
+
+        <div class="catalogos-contenido oculto" id="contenido">
+          <section class="panel" role="region" aria-label="Empleados">
+            <header class="panel-cabecera catalogos-cabecera">
+              <div class="catalogos-filtros empleados-filtros">
+                <div class="buscador">
+                  <span data-icono="buscar"></span>
+                  <input type="search" id="buscarEmpleado" class="entrada" placeholder="Buscar por nombre o número" aria-label="Buscar empleado" autocomplete="off">
+                </div>
+                <select id="filtroEstado" class="entrada" aria-label="Estado">
+                  <option value="activos">Activos</option>
+                  <option value="inactivos">Inactivos</option>
+                  <option value="todos">Todos</option>
+                </select>
+              </div>
+              <button type="button" class="btn btn-primario" id="btnNuevoEmpleado">
+                <span data-icono="mas"></span><span>Nuevo empleado</span>
+              </button>
+            </header>
+            <p class="texto-sm texto-tenue catalogos-conteo" id="conteoEmpleados" aria-live="polite"></p>
+            <div id="listaEmpleados">
+              <div class="estado-cargando" role="status">Cargando…</div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- Alta o cambio de un empleado -->
+<div id="modalEmpleado" class="modal-fondo oculto">
+  <form class="dialogo" role="dialog" aria-modal="true" aria-labelledby="empTitulo" novalidate>
+    <header class="dialogo-cabecera">
+      <div>
+        <h2 id="empTitulo">Nuevo empleado</h2>
+        <p>Para que entre al sistema, después dale acceso en Usuarios.</p>
+      </div>
+      <button type="button" class="btn btn-fantasma btn-icono" data-cerrar aria-label="Cerrar"><span data-icono="cerrar"></span></button>
+    </header>
+    <div class="dialogo-cuerpo">
+      <div class="catalogos-precios">
+        <div class="campo">
+          <label class="campo-etiqueta" for="empNumero">Número de empleado <span class="requerido">*</span></label>
+          <input type="text" id="empNumero" class="entrada" maxlength="10" inputmode="numeric" autocomplete="off">
+        </div>
+        <div class="campo">
+          <label class="campo-etiqueta" for="empTelefono">Teléfono</label>
+          <input type="tel" id="empTelefono" class="entrada" placeholder="Opcional, 10 dígitos" maxlength="10" inputmode="numeric" autocomplete="off">
+        </div>
+      </div>
+      <div class="campo">
+        <label class="campo-etiqueta" for="empNombre">Nombre <span class="requerido">*</span></label>
+        <input type="text" id="empNombre" class="entrada" maxlength="80" autocomplete="off">
+      </div>
+      <!-- Solo con el permiso Ver sueldos -->
+      <div class="campo oculto" id="empCampoSueldo">
+        <label class="campo-etiqueta" for="empSueldo">Sueldo semanal <span class="requerido">*</span></label>
+        <input type="number" id="empSueldo" class="entrada" placeholder="0.00" min="0" step="50" inputmode="decimal">
+      </div>
+      <p class="campo-error oculto" id="empError" role="alert"></p>
+    </div>
+    <footer class="dialogo-pie">
+      <button type="button" class="btn btn-secundario" data-cerrar>Cancelar</button>
+      <button type="submit" class="btn btn-primario" id="btnGuardarEmpleado">Guardar</button>
+    </footer>
+  </form>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
+<script src="js/core/conexion.js?v=2026-12-12u"></script>
+<script src="js/core/ui.js?v=2026-12-12u"></script>
+<script src="js/core/datos.js?v=2026-12-12u"></script>
+<script src="js/core/sesion.js?v=2026-12-12u"></script>
+<script src="js/core/shell.js?v=2026-12-12u"></script>
+<script src="js/pantallas/empleados.js?v=2026-12-12u"></script>
+
+</body>
+</html>

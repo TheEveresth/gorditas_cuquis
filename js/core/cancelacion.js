@@ -1,12 +1,15 @@
 // ============================================================
-// CANCELAR UN PEDIDO (plan 016)
+// CANCELAR UN PEDIDO (planes 016 y 018)
 // ============================================================
 // Diálogo compartido por Pedidos, Cuentas e Historial. Pide el motivo (de una
-// lista; "Otro" exige texto) y la autorización de un administrador: su número
-// y su contraseña. La base (RPC `cancelar_orden`) verifica la contraseña con
-// bcrypt y que el pedido no tenga nada cobrado; aquí solo se valida la forma.
+// lista; "Otro" exige texto). El botón solo aparece con el permiso "Cancelar
+// un pedido". Con "Autorizar cancelación" no se pide nada más; sin él, otro
+// usuario que lo tenga escribe su número y su contraseña. La base (RPC
+// `cancelar_pedido`) revisa el token, los permisos, la contraseña con bcrypt y
+// que el pedido no tenga nada cobrado; aquí solo se valida la forma.
 //
-// Depende de `ui` y `datos`; al llamarse usa `empleado` (sesion.js).
+// Depende de `ui` y `datos`; al llamarse usa `empleado`, `tienePermiso` y
+// `cerrarSesion` (sesion.js).
 // Define el global `cancelaciones`.
 
 const cancelaciones = (() => {
@@ -47,9 +50,9 @@ const cancelaciones = (() => {
               <textarea id="cnDetalle" class="entrada" rows="2" maxlength="200" placeholder="Opcional, salvo con «Otro»"></textarea>
             </div>
             <div class="cancelar-autoriza">
-              <p class="texto-sm texto-tenue">Autoriza un administrador. Si no lo eres, pide a uno que escriba su número y su contraseña.</p>
+              <p class="texto-sm texto-tenue">Tu usuario no puede autorizar cancelaciones. Pide a alguien que sí pueda que escriba su número y su contraseña.</p>
               <div class="campo">
-                <label class="campo-etiqueta" for="cnNumero">Número del administrador <span class="requerido">*</span></label>
+                <label class="campo-etiqueta" for="cnNumero">Número de quien autoriza <span class="requerido">*</span></label>
                 <input type="text" id="cnNumero" class="entrada" inputmode="numeric" maxlength="20">
               </div>
               <div class="campo">
@@ -91,8 +94,10 @@ const cancelaciones = (() => {
     document.getElementById("cnAyuda").innerText = `${cliente ? `${cliente}. ` : ""}Sale de Pedidos y de la mesa; queda en el Historial con su motivo.`;
 
     form.reset();
-    // Quien tiene la sesión puede ser el admin: su número ya va escrito.
-    numero.value = empleado?.numero_empleado || "";
+    // Con el permiso de autorizar, se autoriza solo: no se pide nada más.
+    const autorizaSolo = tienePermiso("autorizar_cancelacion");
+    fondo.querySelector(".cancelar-autoriza").classList.toggle("oculto", autorizaSolo);
+    numero.value = "";
     document.getElementById("cnDetalleReq").classList.add("oculto");
     mostrarError("");
 
@@ -128,10 +133,23 @@ const cancelaciones = (() => {
 
           if (!motivo) return mostrarError("Elige el motivo.", form.querySelector('input[name="cnMotivo"]'));
           if (motivo === "otro" && !texto) return mostrarError("Con «Otro», escribe el motivo.", detalle);
-          if (!numero.value.trim()) return mostrarError("Escribe el número del administrador.", numero);
-          if (!password.value) return mostrarError("Escribe la contraseña del administrador.", password);
+          if (!autorizaSolo) {
+            if (!numero.value.trim()) return mostrarError("Escribe el número de quien autoriza.", numero);
+            if (!password.value) return mostrarError("Escribe la contraseña de quien autoriza.", password);
+          }
 
-          const resultado = await datos.cancelarOrden(orden.id, empleado.id, motivo, texto, numero.value.trim(), password.value);
+          const resultado = await datos.cancelarPedido(
+            empleado.token, orden.id, motivo, texto,
+            autorizaSolo ? null : numero.value.trim(),
+            autorizaSolo ? null : password.value
+          );
+
+          if (resultado.sesionVencida) {
+            cerrar();
+            await ui.alerta("Tu sesión venció. Vuelve a entrar para seguir.", { titulo: "Sesión vencida", tono: "aviso" });
+            cerrarSesion();
+            return;
+          }
 
           if (resultado.error !== undefined) {
             password.value = "";
@@ -150,10 +168,11 @@ const cancelaciones = (() => {
     });
   }
 
-  // Un pedido se puede cancelar si sigue abierto y no tiene nada cobrado.
-  // La base lo vuelve a revisar (también busca pagos registrados).
+  // Un pedido se puede cancelar si el usuario tiene el permiso, sigue abierto y
+  // no tiene nada cobrado. La base lo vuelve a revisar (también busca pagos).
   function sePuede(orden) {
-    return orden.estado === "abierta" && !(orden.orden_items || []).some(i => i.pagado);
+    return tienePermiso("cancelar_pedido")
+      && orden.estado === "abierta" && !(orden.orden_items || []).some(i => i.pagado);
   }
 
   return { cancelar, sePuede, TEXTO_MOTIVO };

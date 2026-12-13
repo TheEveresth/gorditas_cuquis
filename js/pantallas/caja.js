@@ -8,20 +8,38 @@
 // El corte se cuenta "a ciegas": mientras la caja está abierta no se muestra
 // cuánto debería haber; el esperado y la diferencia aparecen al cerrar.
 //
-// `empleados` no es legible desde el navegador: el nombre de quien abrió o
-// cerró solo se conoce si es quien tiene la sesión.
+// Los nombres de quien abrió y cerró salen de `datos.nombresEmpleados()`.
 
 const $ = id => document.getElementById(id);
 
 let caja = null;
+
+// Plan 018: abrir y cortar piden "Abrir caja y hacer el corte"; entrada y
+// retiro, "Entradas y retiros". Sin ellos se ve la caja sin los botones. Es
+// solo de pantalla: las RPC de caja todavía no reciben el token (spec 018).
+const puedeCorte = tienePermiso("caja_corte");
+document.querySelectorAll("[data-permiso]").forEach(b => b.classList.toggle("oculto", !tienePermiso(b.dataset.permiso)));
+document.querySelector(".caja-botones").classList.toggle("oculto", !document.querySelector(".caja-botones > :not(.oculto)"));
+$("formApertura").classList.toggle("oculto", !puedeCorte);
+$("aperturaSinPermiso").classList.toggle("oculto", puedeCorte);
 let resumen = { efectivo: 0, tarjeta: 0, entradas: 0, retiros: 0, movimientos: [], cobros: 0 };
 let tipoMovimiento = "retiro";
 
 const dinero = n => `$${Number(n || 0).toFixed(2)}`;
 const f = comandas.formato;
 
+// Nombres del personal (datos.nombresEmpleados), una vez por pantalla.
+let nombres = new Map();
+
 function nombreDe(empleadoId) {
-  return empleadoId && empleadoId === empleado.id ? empleado.nombre : "";
+  if (!empleadoId) return "";
+  return nombres.get(empleadoId) || (empleadoId === empleado.id ? empleado.nombre : "");
+}
+
+// "12 dic, 02:08 p.m." y, abajo, quién.
+function cuandoYQuien(valor, empleadoId) {
+  const quien = nombreDe(empleadoId);
+  return `${fechaHora(valor)}${quien ? `<br><span class="texto-sm texto-tenue">${ui.esc(quien)}</span>` : ""}`;
 }
 
 function fechaHora(valor) {
@@ -48,7 +66,8 @@ function leerMonto(input, { permitirCero = false } = {}) {
 // ---------- carga ----------
 
 async function cargar() {
-  const abierta = await datos.cajaAbierta();
+  const [abierta, lista] = await Promise.all([datos.cajaAbierta(), datos.nombresEmpleados()]);
+  if (lista.size > 0) nombres = lista;
   $("cargandoCaja").classList.add("oculto");
 
   if (abierta === undefined) {
@@ -64,8 +83,8 @@ async function cargar() {
   if (caja) {
     await cargarMovimientos();
   } else {
-    $("resumenCaja").innerText = "Abre la caja para empezar a cobrar";
-    $("fondoInicial").focus();
+    $("resumenCaja").innerText = puedeCorte ? "Abre la caja para empezar a cobrar" : "Caja cerrada: todavía no se puede cobrar";
+    if (puedeCorte) $("fondoInicial").focus();
   }
 
   await cargarCortes();
@@ -138,8 +157,8 @@ async function cargarCortes() {
         <tbody>${cortes.map(c => `
           <tr>
             <td><strong>#${ui.esc(c.folio)}</strong></td>
-            <td>${fechaHora(c.abierto_at)}</td>
-            <td>${fechaHora(c.cerrado_at)}</td>
+            <td>${cuandoYQuien(c.abierto_at, c.abierto_por)}</td>
+            <td>${cuandoYQuien(c.cerrado_at, c.cerrado_por)}</td>
             <td class="num importe">${ui.dinero(c.efectivo_esperado)}</td>
             <td class="num importe">${ui.dinero(c.efectivo_contado)}</td>
             <td class="num">${insigniaDiferencia(c.diferencia)}</td>

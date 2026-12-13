@@ -178,11 +178,18 @@ $("resultados").addEventListener("click", e => {
 
 const METODO = { efectivo: "Efectivo", tarjeta: "Tarjeta", transferencia: "Transferencia", otro: "Otro" };
 
-// Por qué se canceló. Los nombres de quien lo pidió y quién autorizó solo se
-// conocen si es quien tiene la sesión (`empleados` no es legible).
+// Nombres del personal (datos.nombresEmpleados): se cargan con la primera
+// búsqueda y se reusan en cada detalle.
+let nombres = null;
+
+function quien(id) {
+  if (!id) return "";
+  return (nombres && nombres.get(id)) || (id === empleado.id ? empleado.nombre : "");
+}
+
+// Por qué se canceló, quién lo pidió y quién autorizó.
 function cancelacionHtml(orden) {
   const motivo = cancelaciones.TEXTO_MOTIVO[orden.motivo_cancelacion] || "Sin motivo registrado";
-  const quien = id => (id && id === empleado.id ? empleado.nombre : "");
   const pidio = quien(orden.cancelada_por);
   const autorizo = quien(orden.cancelacion_autorizo);
 
@@ -205,7 +212,10 @@ async function verDetalle(ordenId) {
   ]);
   if (!paquetes || !pagos) return;
 
+  if (!nombres) nombres = await datos.nombresEmpleados();
+
   const est = estadoDe(orden);
+  const tomo = quien(orden.empleado_id);
   const renglones = paquetes.flatMap(p => (p.orden_items || []).map(item => ({ item, r: modeloOrden.renglon(item) })));
 
   const html = `
@@ -214,6 +224,7 @@ async function verDetalle(ordenId) {
         ${ui.esc(modeloOrden.origen(orden))} · ${fechaHora(orden.created_at)}
         ${orden.closed_at ? ` · ${orden.estado === "cancelada" ? "cancelada" : "cobrada"} ${fechaHora(orden.closed_at)}` : ""}
         · <span class="insignia ${est.tono ? `insignia-${est.tono}` : ""}">${ui.esc(est.texto)}</span>
+        ${tomo ? `<br>Tomó la orden: ${ui.esc(tomo)}` : ""}
       </p>
       ${orden.estado === "cancelada" ? cancelacionHtml(orden) : ""}
       ${renglones.length === 0
@@ -233,7 +244,7 @@ async function verDetalle(ordenId) {
           }).join("")}</ul>`}
       <div class="historial-totales">
         <div><span>Total</span><strong class="importe">${ui.dinero(totalDe(orden))}</strong></div>
-        ${pagos.map(p => `<div class="texto-sm"><span>${ui.esc(METODO[p.metodo_pago] || p.metodo_pago)} · ${ui.hora(p.fecha)}</span><span class="importe">${ui.dinero(p.monto)}</span></div>`).join("")}
+        ${pagos.map(p => `<div class="texto-sm"><span>${ui.esc(METODO[p.metodo_pago] || p.metodo_pago)} · ${ui.hora(p.fecha)}${quien(p.cobrado_por) ? ` · cobró ${ui.esc(quien(p.cobrado_por))}` : ""}</span><span class="importe">${ui.dinero(p.monto)}</span></div>`).join("")}
       </div>
     </div>`;
 

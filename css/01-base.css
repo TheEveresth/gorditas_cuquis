@@ -425,7 +425,10 @@ svg {
 }
 
 /* Contenido de la página: es lo único que se desplaza */
+/* relative: lo posicionado sin ancestro propio (.sr-only en los encabezados de
+   tabla) se mide aquí y no contra el documento, que si no crece en blanco. */
 .page {
+  position: relative;
   flex: 1;
   min-height: 0;
   overflow-y: auto;

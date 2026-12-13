@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Caja | Gorditas Cuquis</title>
   <link rel="icon" type="image/png" href="favicon.png">
-  <link rel="stylesheet" href="css/01-base.css?v=2026-12-12m">
-  <link rel="stylesheet" href="css/02-componentes.css?v=2026-12-12m">
-  <link rel="stylesheet" href="css/03-pantallas.css?v=2026-12-12m">
+  <link rel="stylesheet" href="css/01-base.css?v=2026-12-12u">
+  <link rel="stylesheet" href="css/02-componentes.css?v=2026-12-12u">
+  <link rel="stylesheet" href="css/03-pantallas.css?v=2026-12-12u">
 </head>
 <body data-pantalla="caja">
 
@@ -32,6 +32,8 @@
           <header class="panel-cabecera">
             <h2 class="seccion-titulo" id="tituloApertura">La caja está cerrada</h2>
           </header>
+          <!-- Sin el permiso "Abrir caja y hacer el corte" -->
+          <p class="panel-cuerpo texto-tenue oculto" id="aperturaSinPermiso">Para cobrar, alguien que pueda abrir la caja tiene que abrirla con el fondo inicial.</p>
           <form class="panel-cuerpo caja-apertura-form" id="formApertura" novalidate>
             <p class="texto-tenue">Para cobrar, primero abre la caja con el dinero que hay al empezar.</p>
             <div class="campo">
@@ -55,13 +57,13 @@
               <p class="texto-sm texto-tenue" id="cajaDesde"></p>
             </div>
             <div class="caja-botones">
-              <button type="button" class="btn btn-contorno" data-movimiento="entrada">
+              <button type="button" class="btn btn-contorno" data-movimiento="entrada" data-permiso="caja_movimientos">
                 <span data-icono="mas"></span><span>Entrada</span>
               </button>
-              <button type="button" class="btn btn-contorno" data-movimiento="retiro">
+              <button type="button" class="btn btn-contorno" data-movimiento="retiro" data-permiso="caja_movimientos">
                 <span data-icono="menos"></span><span>Retiro</span>
               </button>
-              <button type="button" class="btn btn-primario" id="btnCorte">
+              <button type="button" class="btn btn-primario" id="btnCorte" data-permiso="caja_corte">
                 <span data-icono="orden"></span><span>Hacer corte</span>
               </button>
             </div>
@@ -169,14 +171,14 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
-<script src="js/core/conexion.js?v=2026-12-12m"></script>
-<script src="js/core/ui.js?v=2026-12-12m"></script>
-<script src="js/core/datos.js?v=2026-12-12m"></script>
-<script src="js/core/orden.js?v=2026-12-12m"></script>
-<script src="js/core/comanda.js?v=2026-12-12m"></script>
-<script src="js/core/sesion.js?v=2026-12-12m"></script>
-<script src="js/core/shell.js?v=2026-12-12m"></script>
-<script src="js/pantallas/caja.js?v=2026-12-12m"></script>
+<script src="js/core/conexion.js?v=2026-12-12u"></script>
+<script src="js/core/ui.js?v=2026-12-12u"></script>
+<script src="js/core/datos.js?v=2026-12-12u"></script>
+<script src="js/core/orden.js?v=2026-12-12u"></script>
+<script src="js/core/comanda.js?v=2026-12-12u"></script>
+<script src="js/core/sesion.js?v=2026-12-12u"></script>
+<script src="js/core/shell.js?v=2026-12-12u"></script>
+<script src="js/pantallas/caja.js?v=2026-12-12u"></script>
 
 </body>
 </html>

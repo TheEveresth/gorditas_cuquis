@@ -207,13 +207,20 @@ const comandas = (() => {
           body::after { content: ""; display: block; height: 6mm; }
         </style></head><body><div class="cabecera">${cabecera}</div><pre></pre><div class="pie">${pie}</div></body></html>`;
 
+      // Se resuelve en una tarea propia de esta ventana (setTimeout), no dentro
+      // del `afterprint` del iframe: si no, lo que siga después de imprimir
+      // queda ligado al iframe y, al quitarlo, el navegador rechaza esas
+      // consultas ("The provided callback is no longer runnable"). Pasaba al
+      // recargar la caja después de imprimir el corte.
       let terminado = false;
       const terminar = error => {
         if (terminado) return;
         terminado = true;
-        setTimeout(() => marco.remove(), 500);
-        if (error) rechazar(error);
-        else resolver();
+        setTimeout(() => {
+          if (error) rechazar(error);
+          else resolver();
+          setTimeout(() => marco.remove(), 500);
+        }, 0);
       };
 
       marco.addEventListener("load", () => {

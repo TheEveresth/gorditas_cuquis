@@ -43,9 +43,10 @@ const datos = {
   // Devuelve el empleado si la contrasena es correcta, `null` si no coincide,
   // o `undefined` si la base no respondio (en ese caso ya se aviso).
   // La contrasena se verifica con bcrypt DENTRO de la base: la tabla
-  // `empleados` no es legible desde el navegador.
+  // `empleados` no es legible desde el navegador. Ademas del empleado trae
+  // `rol` y el `token` de la sesion, que las RPC admin_* revisan (plan 017).
   async login(numero, password) {
-    const { data, error } = await db.rpc("login_empleado", {
+    const { data, error } = await db.rpc("iniciar_sesion", {
       p_numero: numero,
       p_password: password
     });
@@ -57,6 +58,19 @@ const datos = {
 
     const empleado = Array.isArray(data) ? data[0] : data;
     return empleado || null;
+  },
+
+  // Invalida el token en la base. Sin aviso al usuario: quien sale no tiene
+  // nada que hacer con el error, y la sesion vence sola a las 16 horas.
+  async cerrarSesion(token) {
+    const { error } = await db.rpc("cerrar_sesion", { p_token: token });
+
+    if (error) {
+      console.error("No se pudo cerrar la sesión en la base", error);
+      return false;
+    }
+
+    return true;
   },
 
   // ----------------------------------------------------------
@@ -273,11 +287,11 @@ const datos = {
     return data;
   },
 
-  // Los pagos de una orden, para el ticket de venta.
+  // Los pagos de una orden, para el ticket de venta y el detalle del Historial.
   async pagosDeOrden(ordenId) {
     const { data, error } = await db
       .from("pagos_venta")
-      .select("metodo_pago, monto, fecha, efectivo_recibido, cambio")
+      .select("metodo_pago, monto, fecha, efectivo_recibido, cambio, cobrado_por")
       .eq("orden_id", ordenId)
       .order("fecha", { ascending: true });
 
@@ -302,7 +316,7 @@ const datos = {
       .from("ordenes")
       .select(`
         id, folio, tipo, estado, estado_preparacion, nombre_cliente, referencia,
-        telefono_cliente, created_at, closed_at, mesa_id,
+        telefono_cliente, created_at, closed_at, mesa_id, empleado_id,
         cancelada_at, cancelada_por, cancelacion_autorizo, motivo_cancelacion, detalle_cancelacion,
         mesas ( numero ),
         orden_items ( cantidad, precio_unitario, pagado )
@@ -685,19 +699,24 @@ const datos = {
   // La base verifica la contrasena del admin (bcrypt) y que no haya pagos.
   // No avisa con toast: el dialogo muestra el motivo del rechazo. Devuelve
   // { folio, autorizo } o { error: mensaje }.
-  async cancelarOrden(ordenId, empleadoId, motivo, detalle, adminNumero, adminPassword) {
-    const { data, error } = await db.rpc("cancelar_orden", {
+  // Plan 018: quien cancela va por su token (permiso `cancelar_pedido`). Si no
+  // tiene `autorizar_cancelacion`, numero y contrasena de quien si lo tenga;
+  // con el permiso van nulos. Devuelve `{ folio, autorizo }` o
+  // `{ error, sesionVencida }`.
+  async cancelarPedido(token, ordenId, motivo, detalle, autorizaNumero, autorizaPassword) {
+    const { data, error } = await db.rpc("cancelar_pedido", {
+      p_token: token,
       p_orden_id: ordenId,
-      p_empleado_id: empleadoId,
       p_motivo: motivo,
       p_detalle: detalle || null,
-      p_admin_numero: adminNumero,
-      p_admin_password: adminPassword
+      p_autoriza_numero: autorizaNumero || null,
+      p_autoriza_password: autorizaPassword || null
     });
 
     if (error) {
-      console.error("Error al cancelar la orden", error);
-      return { error: error.message || "No se pudo cancelar el pedido" };
+      console.error("Error al cancelar el pedido", error);
+      const mensaje = error.message || "No se pudo cancelar el pedido";
+      return { error: mensaje, sesionVencida: /sesión venció/i.test(mensaje) };
     }
 
     return data || {};
@@ -799,6 +818,264 @@ const datos = {
     }
 
     return data;
+  },
+
+  // ----------------------------------------------------------
+  // ADMINISTRACION DE CATALOGOS (plan 017)
+  // ----------------------------------------------------------
+  // Las tablas de catalogo solo se leen desde aqui. Los cambios pasan por las
+  // RPC admin_*, que revisan el token de la sesion y el rol en la base.
+  // Las que escriben devuelven `{ id }` o `{ error, sesionVencida }`, sin
+  // aviso: el error de la base es para el usuario y la pantalla lo muestra
+  // dentro del dialogo, junto al formulario.
+
+  // Todos los productos, activos o no, con el nombre de su categoria.
+  async productosAdmin() {
+    const { data, error } = await db
+      .from("productos")
+      .select("id, nombre, categoria_id, precio_venta, precio_empleado, activo, grupos_modificadores")
+      .order("nombre", { ascending: true });
+
+    if (error) {
+      avisarError("Error al cargar productos", error);
+      return null;
+    }
+
+    return data;
+  },
+
+  async categoriasAdmin() {
+    const { data, error } = await db
+      .from("categorias")
+      .select("id, nombre, padre_id, activa")
+      .order("nombre", { ascending: true });
+
+    if (error) {
+      avisarError("Error al cargar categorías", error);
+      return null;
+    }
+
+    return data;
+  },
+
+  async adminGuardarProducto(token, producto) {
+    return rpcAdmin("admin_guardar_producto", {
+      p_token: token,
+      p_id: producto.id || null,
+      p_nombre: producto.nombre,
+      p_categoria_id: producto.categoria_id,
+      p_precio_venta: producto.precio_venta,
+      p_precio_empleado: producto.precio_empleado,
+      p_activo: producto.activo
+    });
+  },
+
+  async adminGuardarCategoria(token, categoria) {
+    return rpcAdmin("admin_guardar_categoria", {
+      p_token: token,
+      p_id: categoria.id || null,
+      p_nombre: categoria.nombre,
+      p_padre_id: categoria.padre_id || null,
+      p_activa: categoria.activa
+    });
+  },
+
+  // Todas las mesas, activas o no. `ordenes` trae solo las abiertas: si hay
+  // alguna, la pantalla avisa antes de intentar desactivarla.
+  async mesasAdmin() {
+    const { data, error } = await db
+      .from("mesas")
+      .select("id, numero, nombre, activa, ordenes ( id )")
+      .eq("ordenes.estado", "abierta")
+      .order("numero", { ascending: true });
+
+    if (error) {
+      avisarError("Error al cargar mesas", error);
+      return null;
+    }
+
+    return data;
+  },
+
+  // Lo de la gordita para administrarlo: grupos, todas las opciones (activas o
+  // no) y las parejas sin comision con su motivo.
+  async gorditaAdmin() {
+    const [grupos, opciones, parejas] = await Promise.all([
+      db.from("modificador_grupos").select("clave, nombre, minimo, maximo, precio_combinada, orden")
+        .order("orden", { ascending: true }),
+      db.from("modificadores").select("id, grupo, nombre, precio_delta, activo")
+        .order("nombre", { ascending: true }),
+      db.from("modificador_excepciones").select("modificador_id, con_modificador_id, motivo")
+    ]);
+
+    const error = grupos.error || opciones.error || parejas.error;
+
+    if (error) {
+      avisarError("Error al cargar los guisos", error);
+      return null;
+    }
+
+    return { grupos: grupos.data, opciones: opciones.data, parejas: parejas.data };
+  },
+
+  async adminGuardarModificador(token, opcion) {
+    return rpcAdmin("admin_guardar_modificador", {
+      p_token: token,
+      p_id: opcion.id || null,
+      p_grupo: opcion.grupo,
+      p_nombre: opcion.nombre,
+      p_precio_delta: opcion.precio_delta,
+      p_activo: opcion.activo
+    });
+  },
+
+  async adminGuardarPrecioCombinada(token, grupo, precio) {
+    return rpcAdmin("admin_guardar_precio_combinada", { p_token: token, p_grupo: grupo, p_precio: precio });
+  },
+
+  async adminAgregarPareja(token, a, b, motivo) {
+    return rpcAdmin("admin_agregar_pareja", {
+      p_token: token, p_modificador_id: a, p_con_modificador_id: b, p_motivo: motivo
+    });
+  },
+
+  async adminQuitarPareja(token, a, b) {
+    return rpcAdmin("admin_quitar_pareja", { p_token: token, p_modificador_id: a, p_con_modificador_id: b });
+  },
+
+  // Empleados: la tabla no se lee directo; la RPC revisa el token y el permiso
+  // `empleados`. El sueldo llega nulo sin `ver_sueldos`; `es_usuario` y
+  // `usuario_activo` dicen si entra al sistema. `{ lista }` o `{ error, sesionVencida }`.
+  async adminListarEmpleados(token) {
+    const { data, error } = await db.rpc("admin_listar_empleados", { p_token: token });
+
+    if (error) {
+      console.error("Error en admin_listar_empleados", error);
+      const mensaje = error.message || "No se pudieron cargar los empleados";
+      return { error: mensaje, sesionVencida: /sesión venció/i.test(mensaje) };
+    }
+
+    return { lista: data };
+  },
+
+  // El personal, sin contrasena ni rol (eso es de Usuarios, plan 018). Sin el
+  // permiso ver_sueldos la base ignora el sueldo: en un alta queda en 0 y en un
+  // cambio se conserva.
+  async adminGuardarEmpleado(token, e) {
+    return rpcAdmin("admin_guardar_empleado", {
+      p_token: token,
+      p_id: e.id || null,
+      p_numero: e.numero_empleado,
+      p_nombre: e.nombre,
+      p_telefono: e.telefono || null,
+      p_sueldo_semanal: e.sueldo_semanal ?? null,
+      p_activo: e.activo
+    });
+  },
+
+  // ---------- usuarios, roles y permisos (plan 018) ----------
+
+  // id -> nombre de todo el personal (activos e inactivos), para decir quien
+  // abrio una caja, tomo una orden o cobro. `empleados` no es legible por anon:
+  // la RPC devuelve solo id y nombre. Si falla, un Map vacio: la pantalla sigue
+  // funcionando y solo pierde los nombres.
+  async nombresEmpleados() {
+    const { data, error } = await db.rpc("nombres_empleados");
+
+    if (error) {
+      console.error("Error al cargar los nombres del personal", error);
+      return new Map();
+    }
+
+    return new Map((data || []).map(e => [e.id, e.nombre]));
+  },
+
+  // El catalogo de permisos: solo nombres, legible por anon.
+  async permisos() {
+    const { data, error } = await db
+      .from("permisos")
+      .select("clave, nombre, tipo, descripcion, orden")
+      .order("orden", { ascending: true });
+
+    if (error) {
+      avisarError("Error al cargar los permisos", error);
+      return null;
+    }
+
+    return data;
+  },
+
+  async adminListarUsuarios(token) {
+    return rpcLista("admin_listar_usuarios", { p_token: token });
+  },
+
+  async adminEmpleadosSinUsuario(token) {
+    return rpcLista("admin_empleados_sin_usuario", { p_token: token });
+  },
+
+  async adminListarRoles(token) {
+    return rpcLista("admin_listar_roles", { p_token: token });
+  },
+
+  // `password` nula deja la contrasena; `permisos_extra` nulo deja los extras.
+  async adminGuardarUsuario(token, u) {
+    return rpcAdmin("admin_guardar_usuario", {
+      p_token: token,
+      p_id: u.id || null,
+      p_empleado_id: u.empleado_id || null,
+      p_rol_id: u.rol_id,
+      p_activo: u.activo,
+      p_password: u.password || null,
+      p_permisos_extra: u.permisos_extra ?? null
+    });
+  },
+
+  async adminGuardarRol(token, rol) {
+    return rpcAdmin("admin_guardar_rol", {
+      p_token: token,
+      p_id: rol.id || null,
+      p_nombre: rol.nombre,
+      p_descripcion: rol.descripcion || null,
+      p_activo: rol.activo,
+      p_permisos: rol.permisos
+    });
+  },
+
+  async adminGuardarMesa(token, mesa) {
+    return rpcAdmin("admin_guardar_mesa", {
+      p_token: token,
+      p_id: mesa.id || null,
+      p_numero: mesa.numero,
+      p_nombre: mesa.nombre || null,
+      p_activa: mesa.activa
+    });
   }
 
 };
+
+// Llamada comun de las RPC admin_*. `sesionVencida` le dice a la pantalla que
+// mande al login en lugar de dejar al usuario reintentando.
+async function rpcAdmin(funcion, parametros) {
+  const { data, error } = await db.rpc(funcion, parametros);
+
+  if (error) {
+    console.error(`Error en ${funcion}`, error);
+    const mensaje = error.message || "No se pudo guardar";
+    return { error: mensaje, sesionVencida: /sesión venció/i.test(mensaje) };
+  }
+
+  return { id: data };
+}
+
+// Igual, para las RPC con token que leen una lista: `{ lista }` o `{ error, sesionVencida }`.
+async function rpcLista(funcion, parametros) {
+  const { data, error } = await db.rpc(funcion, parametros);
+
+  if (error) {
+    console.error(`Error en ${funcion}`, error);
+    const mensaje = error.message || "No se pudo cargar";
+    return { error: mensaje, sesionVencida: /sesión venció/i.test(mensaje) };
+  }
+
+  return { lista: data || [] };
+}

@@ -7,12 +7,16 @@
 //   data-nav="compacta"        opcional: arranca con la barra plegada (POS)
 // y trae el esqueleto .app-shell con #sidebar y #topbar (ver mesas.html).
 //
-// Solo se listan los módulos que existen. Los del ERP futuro (caja,
-// productos, inventario, compras, empleados, reportes) se agregan aquí cuando
-// tengan pantalla y permisos, no antes: .docs/REFACTOR_PROGRESS.md.
+// Solo se listan los módulos que existen. Los del ERP futuro (inventario,
+// compras, reportes) se agregan aquí cuando tengan pantalla y permisos, no
+// antes: .docs/REFACTOR_PROGRESS.md. Un enlace (y un grupo sin enlaces
+// visibles) solo se pinta si el usuario tiene el permiso de esa pantalla
+// (PANTALLAS en sesion.js, plan 018); esconderlo es solo orden: lo delicado
+// lo rechaza la base de todos modos.
 //
-// Depende de `ui` y de `empleado` / `cerrarSesion` (sesion.js): se carga
-// después de sesion.js y antes del script de la pantalla.
+// Depende de `ui` y de `empleado`, `tienePermiso`, `PANTALLAS` y
+// `cerrarSesion` (sesion.js): se carga después de sesion.js y antes del
+// script de la pantalla.
 
 (() => {
   const NAVEGACION = [
@@ -25,6 +29,12 @@
       { id: "pedidos", texto: "Pedidos", href: "pedidos.html", icono: "pedidos" },
       { id: "historial", texto: "Historial", href: "historial.html", icono: "reloj" },
       { id: "caja", texto: "Caja", href: "caja.html", icono: "dinero" }
+    ]},
+    { grupo: "Administración", enlaces: [
+      { id: "catalogos", texto: "Catálogos", href: "catalogos.html", icono: "etiqueta" },
+      { id: "empleados", texto: "Empleados", href: "empleados.html", icono: "usuario" },
+      { id: "usuarios", texto: "Usuarios", href: "usuarios.html", icono: "llave" },
+      { id: "roles", texto: "Roles", href: "roles.html", icono: "escudo" }
     ]}
   ];
 
@@ -45,10 +55,26 @@
   const topbar = document.getElementById("topbar");
   const fondo = document.getElementById("drawerFondo");
 
-  if (!sidebar || !topbar || typeof empleado === "undefined" || !empleado) return;
+  if (!sidebar || !topbar || typeof empleado === "undefined" || !empleado || !accesoPermitido) return;
+
+  // Viene de una pantalla sin permiso (sesion.js): se avisa aquí, ya en la permitida.
+  const aviso = sessionStorage.getItem(LLAVE_AVISO);
+  if (aviso) {
+    sessionStorage.removeItem(LLAVE_AVISO);
+    ui.toast(aviso, "aviso");
+  }
+
+  const permitido = id => {
+    const p = PANTALLAS.find(x => x.id === id);
+    return !p || tienePermiso(p.permiso);
+  };
 
   // ---------- barra lateral ----------
-  const enlaces = NAVEGACION.map(g => `
+  const visibles = NAVEGACION
+    .map(g => ({ ...g, enlaces: g.enlaces.filter(e => permitido(e.id)) }))
+    .filter(g => g.enlaces.length);
+
+  const enlaces = visibles.map(g => `
     <div class="sidebar-grupo">${ui.esc(g.grupo)}</div>
     ${g.enlaces.map(e => `
       <a class="sidebar-enlace" href="${e.href}" title="${ui.esc(e.texto)}"
@@ -59,7 +85,7 @@
   `).join("");
 
   sidebar.innerHTML = `
-    <a class="sidebar-marca" href="dashboard.html" title="Gorditas Cuquis — Panel">
+    <a class="sidebar-marca" href="${primeraPantalla() || "index.html"}" title="Gorditas Cuquis — Inicio">
       <img class="sidebar-logo" src="img/logo.png" alt="Gorditas Cuquis">
       <img class="sidebar-monograma" src="img/logo-icono.png" alt="" aria-hidden="true">
     </a>

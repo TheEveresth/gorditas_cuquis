@@ -1,5 +1,7 @@
 // Login. La contraseña se verifica dentro de la base (bcrypt, RPC
-// login_empleado); la tabla empleados no se consulta desde el navegador.
+// iniciar_sesion); ni empleados ni usuarios se consultan desde el navegador. Lo
+// guardado incluye el rol, el token de la sesión (plan 017) y los permisos
+// (plan 018).
 
 const formLogin = document.getElementById("formLogin");
 const btnLogin = document.getElementById("btnLogin");
@@ -21,6 +23,15 @@ function mostrarError(mensaje) {
   loginError.innerHTML = mensaje ? `${ui.icono("alerta", "icono-sm")}<span>${ui.esc(mensaje)}</span>` : "";
   loginError.classList.toggle("oculto", !mensaje);
   inputPassword.setAttribute("aria-invalid", mensaje ? "true" : "false");
+}
+
+// Si sesion.js sacó al usuario porque su rol no tiene pantallas, lo dice aquí.
+// Misma llave que LLAVE_AVISO de sesion.js (que el login no carga).
+const avisoAcceso = sessionStorage.getItem("avisoAcceso");
+if (avisoAcceso) {
+  sessionStorage.removeItem("avisoAcceso");
+  mostrarError(avisoAcceso);
+  inputPassword.setAttribute("aria-invalid", "false");
 }
 
 async function login() {
@@ -47,5 +58,6 @@ async function login() {
   }
 
   localStorage.setItem("empleado", JSON.stringify(empleado));
+  // Si no tiene el Panel, sesion.js lo lleva a la primera pantalla que sí tenga.
   window.location.href = "dashboard.html";
 }

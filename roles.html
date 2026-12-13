@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Roles | Gorditas Cuquis</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="stylesheet" href="css/01-base.css?v=2026-12-12u">
+  <link rel="stylesheet" href="css/02-componentes.css?v=2026-12-12u">
+  <link rel="stylesheet" href="css/03-pantallas.css?v=2026-12-12u">
+</head>
+<body data-pantalla="roles">
+
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar" aria-label="Navegación principal"></aside>
+  <div class="drawer-fondo" id="drawerFondo"></div>
+
+  <div class="app-main">
+    <header class="topbar" id="topbar">
+      <div class="topbar-titulo">
+        <h1>Roles</h1>
+        <p>Qué pantallas y acciones trae cada rol</p>
+      </div>
+    </header>
+
+    <!-- Comparte el acomodo de Catálogos: filtros fijos y solo la tabla se desplaza -->
+    <main class="page catalogos-pagina">
+      <div class="page-ancho catalogos">
+        <section class="panel oculto" id="sinAcceso"></section>
+
+        <div class="catalogos-contenido oculto" id="contenido">
+          <section class="panel" role="region" aria-label="Roles">
+            <header class="panel-cabecera catalogos-cabecera">
+              <div class="catalogos-filtros empleados-filtros">
+                <div class="buscador">
+                  <span data-icono="buscar"></span>
+                  <input type="search" id="buscarRol" class="entrada" placeholder="Buscar rol" aria-label="Buscar rol" autocomplete="off">
+                </div>
+                <select id="filtroEstado" class="entrada" aria-label="Estado">
+                  <option value="activos">Activos</option>
+                  <option value="inactivos">Inactivos</option>
+                  <option value="todos">Todos</option>
+                </select>
+              </div>
+              <button type="button" class="btn btn-primario" id="btnNuevoRol">
+                <span data-icono="mas"></span><span>Nuevo rol</span>
+              </button>
+            </header>
+            <p class="texto-sm texto-tenue catalogos-conteo" id="conteoRoles" aria-live="polite"></p>
+            <div id="listaRoles">
+              <div class="estado-cargando" role="status">Cargando…</div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- Alta o cambio de un rol -->
+<div id="modalRol" class="modal-fondo oculto">
+  <form class="dialogo permisos-dialogo" role="dialog" aria-modal="true" aria-labelledby="rolTitulo" novalidate>
+    <header class="dialogo-cabecera">
+      <div>
+        <h2 id="rolTitulo">Nuevo rol</h2>
+        <p>Cada usuario tiene un rol; los permisos extra se dan en Usuarios.</p>
+      </div>
+      <button type="button" class="btn btn-fantasma btn-icono" data-cerrar aria-label="Cerrar"><span data-icono="cerrar"></span></button>
+    </header>
+    <div class="dialogo-cuerpo">
+      <div class="campo">
+        <label class="campo-etiqueta" for="rolNombre">Nombre <span class="requerido">*</span></label>
+        <input type="text" id="rolNombre" class="entrada" maxlength="40" autocomplete="off">
+      </div>
+      <div class="campo">
+        <label class="campo-etiqueta" for="rolDescripcion">Descripción</label>
+        <input type="text" id="rolDescripcion" class="entrada" maxlength="120" autocomplete="off" placeholder="Para qué es este rol">
+      </div>
+
+      <fieldset class="permisos-grupo">
+        <legend class="campo-etiqueta">Permisos <span class="requerido">*</span></legend>
+        <p class="campo-ayuda" id="rolAyuda"></p>
+        <div class="permisos-lista" id="rolPermisos"></div>
+      </fieldset>
+
+    </div>
+    <!-- Fuera del cuerpo: el cuerpo se desplaza y el error quedaba escondido abajo -->
+    <p class="campo-error dialogo-error oculto" id="rolError" role="alert"></p>
+    <footer class="dialogo-pie">
+      <button type="button" class="btn btn-secundario" data-cerrar>Cancelar</button>
+      <button type="submit" class="btn btn-primario" id="btnGuardarRol">Guardar</button>
+    </footer>
+  </form>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
+<script src="js/core/conexion.js?v=2026-12-12u"></script>
+<script src="js/core/ui.js?v=2026-12-12u"></script>
+<script src="js/core/datos.js?v=2026-12-12u"></script>
+<script src="js/core/sesion.js?v=2026-12-12u"></script>
+<script src="js/core/shell.js?v=2026-12-12u"></script>
+<script src="js/pantallas/roles.js?v=2026-12-12u"></script>
+
+</body>
+</html>

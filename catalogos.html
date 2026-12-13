@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Catálogos | Gorditas Cuquis</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="stylesheet" href="css/01-base.css?v=2026-12-12u">
+  <link rel="stylesheet" href="css/02-componentes.css?v=2026-12-12u">
+  <link rel="stylesheet" href="css/03-pantallas.css?v=2026-12-12u">
+</head>
+<body data-pantalla="catalogos">
+
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar" aria-label="Navegación principal"></aside>
+  <div class="drawer-fondo" id="drawerFondo"></div>
+
+  <div class="app-main">
+    <header class="topbar" id="topbar">
+      <div class="topbar-titulo">
+        <h1>Catálogos</h1>
+        <p>Productos, categorías, gordita y mesas</p>
+      </div>
+    </header>
+
+    <main class="page catalogos-pagina">
+      <div class="page-ancho catalogos">
+        <!-- Un cajero que llega aquí a mano ve solo esto; la base rechaza sus cambios de todos modos -->
+        <section class="panel oculto" id="sinAcceso"></section>
+
+        <div class="catalogos-contenido oculto" id="contenido">
+          <div class="chips" role="tablist" aria-label="Catálogo">
+            <button type="button" class="chip" role="tab" id="tabProductos" aria-selected="true" aria-controls="panelProductos">Productos</button>
+            <button type="button" class="chip" role="tab" id="tabCategorias" aria-selected="false" aria-controls="panelCategorias" tabindex="-1">Categorías</button>
+            <button type="button" class="chip" role="tab" id="tabGordita" aria-selected="false" aria-controls="panelGordita" tabindex="-1">Gordita</button>
+            <button type="button" class="chip" role="tab" id="tabMesas" aria-selected="false" aria-controls="panelMesas" tabindex="-1">Mesas</button>
+          </div>
+
+          <!-- Productos -->
+          <section class="panel" id="panelProductos" role="tabpanel" aria-labelledby="tabProductos">
+            <header class="panel-cabecera catalogos-cabecera">
+              <div class="catalogos-filtros">
+                <div class="buscador">
+                  <span data-icono="buscar"></span>
+                  <input type="search" id="buscarProducto" class="entrada" placeholder="Buscar producto" aria-label="Buscar producto" autocomplete="off">
+                </div>
+                <select id="filtroCategoria" class="entrada" aria-label="Categoría">
+                  <option value="">Todas las categorías</option>
+                </select>
+                <select id="filtroEstado" class="entrada" aria-label="Estado">
+                  <option value="activos">Activos</option>
+                  <option value="inactivos">Inactivos</option>
+                  <option value="todos">Todos</option>
+                </select>
+              </div>
+              <button type="button" class="btn btn-primario" id="btnNuevoProducto">
+                <span data-icono="mas"></span><span>Nuevo producto</span>
+              </button>
+            </header>
+            <p class="texto-sm texto-tenue catalogos-conteo" id="conteoProductos" aria-live="polite"></p>
+            <div id="listaProductos">
+              <div class="estado-cargando" role="status">Cargando…</div>
+            </div>
+          </section>
+
+          <!-- Categorías -->
+          <section class="panel oculto" id="panelCategorias" role="tabpanel" aria-labelledby="tabCategorias">
+            <header class="panel-cabecera catalogos-cabecera">
+              <div class="catalogos-filtros catalogos-filtros-corto">
+                <select id="filtroEstadoCategoria" class="entrada" aria-label="Estado">
+                  <option value="activos">Activas</option>
+                  <option value="inactivos">Inactivas</option>
+                  <option value="todos">Todas</option>
+                </select>
+              </div>
+              <button type="button" class="btn btn-primario" id="btnNuevaCategoria">
+                <span data-icono="mas"></span><span>Nueva categoría</span>
+              </button>
+            </header>
+            <p class="texto-sm texto-tenue catalogos-conteo" id="conteoCategorias" aria-live="polite"></p>
+            <div id="listaCategorias"></div>
+          </section>
+
+          <!-- Gordita: una tabla por grupo y las parejas sin comisión -->
+          <div class="catalogos-contenido oculto" id="panelGordita" role="tabpanel" aria-labelledby="tabGordita">
+            <div class="estado-cargando" role="status">Cargando…</div>
+          </div>
+
+          <!-- Mesas -->
+          <section class="panel oculto" id="panelMesas" role="tabpanel" aria-labelledby="tabMesas">
+            <header class="panel-cabecera catalogos-cabecera">
+              <div class="catalogos-filtros catalogos-filtros-corto">
+                <select id="filtroEstadoMesa" class="entrada" aria-label="Estado">
+                  <option value="activos">Activas</option>
+                  <option value="inactivos">Inactivas</option>
+                  <option value="todos">Todas</option>
+                </select>
+              </div>
+              <button type="button" class="btn btn-primario" id="btnNuevaMesa">
+                <span data-icono="mas"></span><span>Nueva mesa</span>
+              </button>
+            </header>
+            <p class="texto-sm texto-tenue catalogos-conteo" id="conteoMesas" aria-live="polite"></p>
+            <div id="listaMesas">
+              <div class="estado-cargando" role="status">Cargando…</div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- Alta o cambio de un producto -->
+<div id="modalProducto" class="modal-fondo oculto">
+  <form class="dialogo" role="dialog" aria-modal="true" aria-labelledby="prodTitulo" novalidate>
+    <header class="dialogo-cabecera">
+      <div>
+        <h2 id="prodTitulo">Nuevo producto</h2>
+        <p id="prodAyuda">Un cambio de precio aplica a lo que se capture después.</p>
+      </div>
+      <button type="button" class="btn btn-fantasma btn-icono" data-cerrar aria-label="Cerrar"><span data-icono="cerrar"></span></button>
+    </header>
+    <div class="dialogo-cuerpo">
+      <div class="campo">
+        <label class="campo-etiqueta" for="prodNombre">Nombre <span class="requerido">*</span></label>
+        <input type="text" id="prodNombre" class="entrada" maxlength="80" autocomplete="off">
+      </div>
+      <div class="campo">
+        <label class="campo-etiqueta" for="prodCategoria">Categoría <span class="requerido">*</span></label>
+        <select id="prodCategoria" class="entrada"></select>
+      </div>
+      <div class="catalogos-precios">
+        <div class="campo">
+          <label class="campo-etiqueta" for="prodPrecio">Precio de venta <span class="requerido">*</span></label>
+          <input type="number" id="prodPrecio" class="entrada" placeholder="0.00" min="0" step="0.50" inputmode="decimal">
+        </div>
+        <div class="campo">
+          <label class="campo-etiqueta" for="prodPrecioEmpleado">Precio para empleado <span class="requerido">*</span></label>
+          <input type="number" id="prodPrecioEmpleado" class="entrada" placeholder="0.00" min="0" step="0.50" inputmode="decimal">
+        </div>
+      </div>
+      <p class="campo-ayuda oculto" id="prodGordita">Es la gordita: este es su precio base; los guisos y extras se suman aparte (pestaña Gordita).</p>
+      <p class="campo-error oculto" id="prodError" role="alert"></p>
+    </div>
+    <footer class="dialogo-pie">
+      <button type="button" class="btn btn-secundario" data-cerrar>Cancelar</button>
+      <button type="submit" class="btn btn-primario" id="btnGuardarProducto">Guardar</button>
+    </footer>
+  </form>
+</div>
+
+<!-- Alta o cambio de una categoría -->
+<div id="modalCategoria" class="modal-fondo oculto">
+  <form class="dialogo" role="dialog" aria-modal="true" aria-labelledby="catTitulo" novalidate>
+    <header class="dialogo-cabecera">
+      <div>
+        <h2 id="catTitulo">Nueva categoría</h2>
+        <p>Una subcategoría cuelga de una categoría principal; no hay más niveles.</p>
+      </div>
+      <button type="button" class="btn btn-fantasma btn-icono" data-cerrar aria-label="Cerrar"><span data-icono="cerrar"></span></button>
+    </header>
+    <div class="dialogo-cuerpo">
+      <div class="campo">
+        <label class="campo-etiqueta" for="catNombre">Nombre <span class="requerido">*</span></label>
+        <input type="text" id="catNombre" class="entrada" maxlength="60" autocomplete="off">
+      </div>
+      <div class="campo">
+        <label class="campo-etiqueta" for="catPadre">Cuelga de</label>
+        <select id="catPadre" class="entrada"></select>
+        <p class="campo-ayuda oculto" id="catConHijas">Tiene subcategorías: se queda como principal.</p>
+      </div>
+      <p class="campo-error oculto" id="catError" role="alert"></p>
+    </div>
+    <footer class="dialogo-pie">
+      <button type="button" class="btn btn-secundario" data-cerrar>Cancelar</button>
+      <button type="submit" class="btn btn-primario" id="btnGuardarCategoria">Guardar</button>
+    </footer>
+  </form>
+</div>
+
+<!-- Alta o cambio de un guiso, tortilla o extra -->
+<div id="modalOpcion" class="modal-fondo oculto">
+  <form class="dialogo" role="dialog" aria-modal="true" aria-labelledby="opcTitulo" novalidate>
+    <header class="dialogo-cabecera">
+      <div>
+        <h2 id="opcTitulo">Nuevo guiso</h2>
+        <p id="opcAyuda">Sale en el panel de la gordita de Nueva orden y del cobro.</p>
+      </div>
+      <button type="button" class="btn btn-fantasma btn-icono" data-cerrar aria-label="Cerrar"><span data-icono="cerrar"></span></button>
+    </header>
+    <div class="dialogo-cuerpo">
+      <div class="catalogos-precios">
+        <div class="campo">
+          <label class="campo-etiqueta" for="opcNombre">Nombre <span class="requerido">*</span></label>
+          <input type="text" id="opcNombre" class="entrada" maxlength="60" autocomplete="off">
+        </div>
+        <div class="campo">
+          <label class="campo-etiqueta" for="opcPrecio">Precio adicional <span class="requerido">*</span></label>
+          <input type="number" id="opcPrecio" class="entrada" placeholder="0.00" min="0" step="0.50" inputmode="decimal">
+        </div>
+      </div>
+      <p class="campo-ayuda" id="opcRegla"></p>
+      <p class="campo-error oculto" id="opcError" role="alert"></p>
+    </div>
+    <footer class="dialogo-pie">
+      <button type="button" class="btn btn-secundario" data-cerrar>Cancelar</button>
+      <button type="submit" class="btn btn-primario" id="btnGuardarOpcion">Guardar</button>
+    </footer>
+  </form>
+</div>
+
+<!-- Precio de la combinada -->
+<div id="modalCombinada" class="modal-fondo oculto">
+  <form class="dialogo" role="dialog" aria-modal="true" aria-labelledby="combTitulo" novalidate>
+    <header class="dialogo-cabecera">
+      <div>
+        <h2 id="combTitulo">Precio de la combinada</h2>
+        <p>Se cobra una vez, encima del precio base, cuando la gordita lleva dos o tres guisos.</p>
+      </div>
+      <button type="button" class="btn btn-fantasma btn-icono" data-cerrar aria-label="Cerrar"><span data-icono="cerrar"></span></button>
+    </header>
+    <div class="dialogo-cuerpo">
+      <div class="campo">
+        <label class="campo-etiqueta" for="combPrecio">Precio <span class="requerido">*</span></label>
+        <input type="number" id="combPrecio" class="entrada" min="0.50" step="0.50" inputmode="decimal">
+      </div>
+      <p class="campo-error oculto" id="combError" role="alert"></p>
+    </div>
+    <footer class="dialogo-pie">
+      <button type="button" class="btn btn-secundario" data-cerrar>Cancelar</button>
+      <button type="submit" class="btn btn-primario" id="btnGuardarCombinada">Guardar</button>
+    </footer>
+  </form>
+</div>
+
+<!-- Agregar una pareja sin comisión -->
+<div id="modalPareja" class="modal-fondo oculto">
+  <form class="dialogo" role="dialog" aria-modal="true" aria-labelledby="parTitulo" novalidate>
+    <header class="dialogo-cabecera">
+      <div>
+        <h2 id="parTitulo">Agregar pareja</h2>
+        <p>Pedidos juntos y solos, estos dos guisos no cobran combinada.</p>
+      </div>
+      <button type="button" class="btn btn-fantasma btn-icono" data-cerrar aria-label="Cerrar"><span data-icono="cerrar"></span></button>
+    </header>
+    <div class="dialogo-cuerpo">
+      <div class="catalogos-precios">
+        <div class="campo">
+          <label class="campo-etiqueta" for="parA">Guiso <span class="requerido">*</span></label>
+          <select id="parA" class="entrada"></select>
+        </div>
+        <div class="campo">
+          <label class="campo-etiqueta" for="parB">Con <span class="requerido">*</span></label>
+          <select id="parB" class="entrada"></select>
+        </div>
+      </div>
+      <div class="campo">
+        <label class="campo-etiqueta" for="parMotivo">Motivo <span class="requerido">*</span></label>
+        <input type="text" id="parMotivo" class="entrada" maxlength="80" autocomplete="off" placeholder="Ya lo lleva">
+      </div>
+      <p class="campo-error oculto" id="parError" role="alert"></p>
+    </div>
+    <footer class="dialogo-pie">
+      <button type="button" class="btn btn-secundario" data-cerrar>Cancelar</button>
+      <button type="submit" class="btn btn-primario" id="btnGuardarPareja">Agregar</button>
+    </footer>
+  </form>
+</div>
+
+<!-- Alta o cambio de una mesa -->
+<div id="modalMesa" class="modal-fondo oculto">
+  <form class="dialogo" role="dialog" aria-modal="true" aria-labelledby="mesaTitulo" novalidate>
+    <header class="dialogo-cabecera">
+      <div>
+        <h2 id="mesaTitulo">Nueva mesa</h2>
+        <p>Sale en el mapa de Mesas y al elegir mesa en Nueva orden.</p>
+      </div>
+      <button type="button" class="btn btn-fantasma btn-icono" data-cerrar aria-label="Cerrar"><span data-icono="cerrar"></span></button>
+    </header>
+    <div class="dialogo-cuerpo">
+      <div class="catalogos-precios">
+        <div class="campo">
+          <label class="campo-etiqueta" for="mesaNumero">Número <span class="requerido">*</span></label>
+          <input type="number" id="mesaNumero" class="entrada" min="1" step="1" inputmode="numeric">
+        </div>
+        <div class="campo">
+          <label class="campo-etiqueta" for="mesaNombre">Nombre</label>
+          <input type="text" id="mesaNombre" class="entrada" maxlength="40" autocomplete="off" placeholder="Mesa 1">
+        </div>
+      </div>
+      <p class="campo-ayuda">Si dejas el nombre vacío queda "Mesa" y el número.</p>
+      <p class="campo-error oculto" id="mesaError" role="alert"></p>
+    </div>
+    <footer class="dialogo-pie">
+      <button type="button" class="btn btn-secundario" data-cerrar>Cancelar</button>
+      <button type="submit" class="btn btn-primario" id="btnGuardarMesa">Guardar</button>
+    </footer>
+  </form>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
+<script src="js/core/conexion.js?v=2026-12-12u"></script>
+<script src="js/core/ui.js?v=2026-12-12u"></script>
+<script src="js/core/datos.js?v=2026-12-12u"></script>
+<script src="js/core/sesion.js?v=2026-12-12u"></script>
+<script src="js/core/shell.js?v=2026-12-12u"></script>
+<script src="js/pantallas/catalogos.js?v=2026-12-12u"></script>
+
+</body>
+</html>

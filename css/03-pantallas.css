@@ -1058,6 +1058,232 @@
 }
 
 /* ============================================================
+   CATÁLOGOS (plan 017)
+   ============================================================ */
+
+.catalogos,
+.catalogos-contenido {
+  display: grid;
+  gap: var(--esp-4);
+}
+
+.catalogos-cabecera {
+  flex-wrap: wrap;
+  gap: var(--esp-3);
+}
+
+.catalogos-filtros {
+  display: grid;
+  grid-template-columns: minmax(200px, 2fr) minmax(160px, 1fr) minmax(120px, 0.7fr);
+  gap: var(--esp-2);
+  flex: 1;
+}
+
+.catalogos-conteo {
+  padding: var(--esp-2) var(--esp-4) 0;
+}
+
+.catalogos-tabla td {
+  vertical-align: middle;
+}
+
+.catalogos-tabla td .insignia {
+  margin-left: var(--esp-2);
+}
+
+.catalogos-tabla .acciones-celda {
+  white-space: nowrap;
+}
+
+.catalogos-inactivo td {
+  color: var(--color-texto-2);
+}
+
+/* Empleados (plan 017) usa este mismo bloque: buscador y estado */
+.empleados-filtros {
+  grid-template-columns: minmax(200px, 2fr) minmax(120px, 0.7fr);
+}
+
+/* Categorías y Mesas solo filtran por estado */
+.catalogos-filtros-corto {
+  grid-template-columns: minmax(140px, 220px);
+}
+
+/* Gordita: título del grupo con su regla debajo */
+.catalogos-grupo {
+  display: grid;
+  gap: var(--esp-1);
+  flex: 1;
+  min-width: 0;
+}
+
+/* Gordita: renglón del precio de la combinada, sobre la tabla de guisos */
+.catalogos-combinada {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-2) var(--esp-3);
+  padding: var(--esp-3) var(--esp-4);
+  background: var(--color-superficie-2);
+  border-bottom: 1px solid var(--color-borde);
+}
+
+/* Subcategoría: sangría bajo su principal */
+.catalogos-tabla .catalogos-hija {
+  padding-left: var(--esp-6);
+}
+
+.catalogos-precios {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--esp-3);
+}
+
+/* Desde tableta, la página no se desplaza: pestañas, filtros y botones quedan
+   fijos y solo se desplaza la tabla, con su encabezado pegado arriba. En el
+   teléfono no: la altura no alcanza y se desplaza la página completa.
+   `:not(.oculto)` porque estas reglas pesan más que .oculto. */
+@media (min-width: 761px) {
+  .catalogos-pagina {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .catalogos-pagina .catalogos {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .catalogos-pagina .catalogos-contenido:not(.oculto) {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .catalogos-pagina [role="tabpanel"]:not(.oculto),
+  .catalogos-pagina .catalogos-contenido > .panel:not(.oculto),
+  .catalogos-pagina [data-seccion]:not(.oculto),
+  .catalogos-pagina [id^="lista"] {
+    /* Se encoge hasta caber, pero no se estira: una lista corta no deja un panel vacío */
+    flex: 0 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Las pestañas no se encogen: con overflow-x la columna flex las aplastaría */
+  .catalogos-pagina .chips {
+    flex: none;
+  }
+
+  .catalogos-pagina .tabla-contenedor {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow: auto;
+  }
+
+  .catalogos-pagina .catalogos-tabla thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    box-shadow: inset 0 -1px 0 var(--color-borde);
+  }
+
+  /* El panel recorta la tabla en sus esquinas redondeadas */
+  .catalogos-pagina .panel {
+    overflow: hidden;
+  }
+}
+
+@media (max-width: 760px) {
+  .catalogos-filtros,
+  .catalogos-precios {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .catalogos-filtros,
+  .catalogos-cabecera > .btn {
+    flex: 1 1 100%;
+  }
+}
+
+/* ============================================================
+   USUARIOS Y ROLES (plan 018): casillas de permisos
+   ============================================================ */
+
+/* Error de un diálogo largo, fijo entre el cuerpo (que se desplaza) y el pie */
+.dialogo-error {
+  margin: 0;
+  padding: var(--esp-3) var(--esp-5);
+  border-top: 1px solid var(--color-borde);
+  background: var(--color-peligro-suave);
+  align-items: flex-start;
+}
+
+/* Diálogo con lista de permisos: más ancho que el de 440 px */
+.permisos-dialogo {
+  width: min(600px, 100%);
+}
+
+.permisos-grupo {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: var(--esp-2);
+}
+
+.permisos-lista {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--esp-2) var(--esp-4);
+}
+
+.permisos-subtitulo {
+  grid-column: 1 / -1;
+  margin-top: var(--esp-2);
+  font-size: var(--texto-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-texto-2);
+}
+
+.permiso-opcion {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--esp-2);
+  cursor: pointer;
+  font-size: var(--texto-sm);
+}
+
+.permiso-opcion small {
+  display: block;
+  font-size: var(--texto-xs);
+}
+
+/* Cambio de usuario: quién es, en lugar del selector de empleado */
+.usuarios-quien {
+  padding: var(--esp-2) var(--esp-3);
+  border-radius: var(--radio);
+  background: var(--color-superficie-2);
+}
+
+.usuarios-extras {
+  max-width: 280px;
+}
+
+@media (max-width: 760px) {
+  .permisos-lista {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ============================================================
    UTILIDAD: va al final para ganarle a cualquier display de arriba
    ============================================================ */
 

@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Usuarios | Gorditas Cuquis</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="stylesheet" href="css/01-base.css?v=2026-12-12u">
+  <link rel="stylesheet" href="css/02-componentes.css?v=2026-12-12u">
+  <link rel="stylesheet" href="css/03-pantallas.css?v=2026-12-12u">
+</head>
+<body data-pantalla="usuarios">
+
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar" aria-label="Navegación principal"></aside>
+  <div class="drawer-fondo" id="drawerFondo"></div>
+
+  <div class="app-main">
+    <header class="topbar" id="topbar">
+      <div class="topbar-titulo">
+        <h1>Usuarios</h1>
+        <p>Quién del personal entra al sistema y qué puede hacer</p>
+      </div>
+    </header>
+
+    <!-- Comparte el acomodo de Catálogos: filtros fijos y solo la tabla se desplaza -->
+    <main class="page catalogos-pagina">
+      <div class="page-ancho catalogos">
+        <section class="panel oculto" id="sinAcceso"></section>
+
+        <div class="catalogos-contenido oculto" id="contenido">
+          <section class="panel" role="region" aria-label="Usuarios">
+            <header class="panel-cabecera catalogos-cabecera">
+              <div class="catalogos-filtros empleados-filtros">
+                <div class="buscador">
+                  <span data-icono="buscar"></span>
+                  <input type="search" id="buscarUsuario" class="entrada" placeholder="Buscar por nombre o número" aria-label="Buscar usuario" autocomplete="off">
+                </div>
+                <select id="filtroEstado" class="entrada" aria-label="Estado">
+                  <option value="activos">Activos</option>
+                  <option value="inactivos">Inactivos</option>
+                  <option value="todos">Todos</option>
+                </select>
+              </div>
+              <button type="button" class="btn btn-primario" id="btnNuevoUsuario">
+                <span data-icono="mas"></span><span>Nuevo usuario</span>
+              </button>
+            </header>
+            <p class="texto-sm texto-tenue catalogos-conteo" id="conteoUsuarios" aria-live="polite"></p>
+            <div id="listaUsuarios">
+              <div class="estado-cargando" role="status">Cargando…</div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- Alta o cambio de un usuario -->
+<div id="modalUsuario" class="modal-fondo oculto">
+  <form class="dialogo permisos-dialogo" role="dialog" aria-modal="true" aria-labelledby="usrTitulo" novalidate>
+    <header class="dialogo-cabecera">
+      <div>
+        <h2 id="usrTitulo">Nuevo usuario</h2>
+        <p>Entra con su número de empleado y su contraseña.</p>
+      </div>
+      <button type="button" class="btn btn-fantasma btn-icono" data-cerrar aria-label="Cerrar"><span data-icono="cerrar"></span></button>
+    </header>
+    <div class="dialogo-cuerpo">
+      <!-- Alta: se elige del personal que todavía no es usuario -->
+      <div class="campo" id="usrCampoEmpleado">
+        <label class="campo-etiqueta" for="usrEmpleado">Empleado <span class="requerido">*</span></label>
+        <select id="usrEmpleado" class="entrada"></select>
+        <p class="campo-ayuda" id="usrSinEmpleados"></p>
+      </div>
+      <!-- Cambio: el empleado no cambia -->
+      <p class="usuarios-quien oculto" id="usrQuien"></p>
+
+      <div class="campo">
+        <label class="campo-etiqueta" for="usrRol">Rol <span class="requerido">*</span></label>
+        <select id="usrRol" class="entrada"></select>
+        <p class="campo-ayuda" id="usrRolAyuda"></p>
+      </div>
+
+      <div class="catalogos-precios" id="usrClaves">
+        <div class="campo">
+          <label class="campo-etiqueta" for="usrPassword">Contraseña inicial <span class="requerido">*</span></label>
+          <input type="password" id="usrPassword" class="entrada" autocomplete="new-password">
+        </div>
+        <div class="campo">
+          <label class="campo-etiqueta" for="usrPassword2">Repítela <span class="requerido">*</span></label>
+          <input type="password" id="usrPassword2" class="entrada" autocomplete="new-password">
+        </div>
+      </div>
+
+      <fieldset class="permisos-grupo">
+        <legend class="campo-etiqueta">Permisos extra</legend>
+        <p class="campo-ayuda">Además de los de su rol. Los que el rol ya trae no aparecen.</p>
+        <div class="permisos-lista" id="usrExtras"></div>
+      </fieldset>
+
+    </div>
+    <!-- Fuera del cuerpo: el cuerpo se desplaza y el error quedaba escondido abajo -->
+    <p class="campo-error dialogo-error oculto" id="usrError" role="alert"></p>
+    <footer class="dialogo-pie">
+      <button type="button" class="btn btn-secundario" data-cerrar>Cancelar</button>
+      <button type="submit" class="btn btn-primario" id="btnGuardarUsuario">Guardar</button>
+    </footer>
+  </form>
+</div>
+
+<!-- Contraseña nueva -->
+<div id="modalClave" class="modal-fondo oculto">
+  <form class="dialogo" role="dialog" aria-modal="true" aria-labelledby="claveTitulo" novalidate>
+    <header class="dialogo-cabecera">
+      <div>
+        <h2 id="claveTitulo">Contraseña nueva</h2>
+        <p>La anterior deja de servir.</p>
+      </div>
+      <button type="button" class="btn btn-fantasma btn-icono" data-cerrar aria-label="Cerrar"><span data-icono="cerrar"></span></button>
+    </header>
+    <div class="dialogo-cuerpo">
+      <div class="campo">
+        <label class="campo-etiqueta" for="clavePassword">Contraseña nueva <span class="requerido">*</span></label>
+        <input type="password" id="clavePassword" class="entrada" autocomplete="new-password">
+      </div>
+      <div class="campo">
+        <label class="campo-etiqueta" for="clavePassword2">Repítela <span class="requerido">*</span></label>
+        <input type="password" id="clavePassword2" class="entrada" autocomplete="new-password">
+      </div>
+      <p class="campo-ayuda">Al menos 4 caracteres. Díselo en persona; no se guarda legible en ningún lado.</p>
+      <p class="campo-error oculto" id="claveError" role="alert"></p>
+    </div>
+    <footer class="dialogo-pie">
+      <button type="button" class="btn btn-secundario" data-cerrar>Cancelar</button>
+      <button type="submit" class="btn btn-primario" id="btnGuardarClave">Cambiar contraseña</button>
+    </footer>
+  </form>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
+<script src="js/core/conexion.js?v=2026-12-12u"></script>
+<script src="js/core/ui.js?v=2026-12-12u"></script>
+<script src="js/core/datos.js?v=2026-12-12u"></script>
+<script src="js/core/sesion.js?v=2026-12-12u"></script>
+<script src="js/core/shell.js?v=2026-12-12u"></script>
+<script src="js/pantallas/usuarios.js?v=2026-12-12u"></script>
+
+</body>
+</html>
