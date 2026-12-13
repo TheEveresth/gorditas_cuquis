@@ -19,6 +19,8 @@ entradas; el usuario las aprueba. Sin secretos.
 - Rama de trabajo: `esantillan`. El remoto `origin` existe pero los agentes no lo tocan.
 - Cobro: solo con caja abierta, efectivo, tarjeta o dividido (plan 016, cerrado 2026-12-12).
   Probado con datos reales: cobro dividido, corte impreso en la térmica y cancelación.
+- Comanda con claves de guiso en letra grande (plan 020, cerrado 2026-12-12), probada en la
+  térmica. Las claves sembradas se corrigen en Catálogos › Gordita si la cocina usa otras.
 
 ## Decisiones
 
@@ -30,7 +32,9 @@ Todas, con su porqué completo: `.docs/001_arquitectura/decisiones.md`. Las que 
 ## Pendientes
 
 - Confirmar con el dueño: pareja sin comisión + un tercer guiso = combinada ($16), supuesto.
-- Planes 017 y 018 cerrados el 2026-12-12 (script 018/08 corrido). Siguiente: reportes,
+- Probar guardar una clave desde Catálogos › Gordita (plan 020, paso 4); confirmar con la
+  cocina las claves deducidas (FR, HR, NH, NR, PQ, Q, R, REQ, S, PG).
+- Planes 017, 018 y 020 cerrados el 2026-12-12. Siguiente: reportes,
   proveedores y gastos o nómina (ver candidatos en `.docs/002_specs/README.md`).
 - Deuda 019: tomar órdenes, cobrar y la caja revisan permisos solo en pantalla; cerrarla junto
   con la 014.
