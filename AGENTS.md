@@ -59,7 +59,8 @@ Por eso, lo que **no** puede estar en ningún archivo que cargue el navegador: l
 contraseñas de empleados. No se piden, no se escriben en el repo, no se pegan en el chat y no
 salen en un commit. Un secreto necesita código del lado del servidor —una Edge Function de
 Supabase consumida como RPC—; mientras no exista, **no se agrega "temporalmente" al frontend**.
-Las contraseñas se verifican con `bcrypt` dentro de la base (RPC `login_empleado`).
+Las contraseñas se verifican con `bcrypt` dentro de la base (RPC `iniciar_sesion`, contra
+`usuarios`), que devuelve un token de sesión y los permisos del usuario.
 
 ---
 
@@ -99,6 +100,10 @@ pedidos.html                 cola de cocina   -> js/pantallas/pedidos.js
 pos.html                     cobro            -> js/pantallas/pos.js
 historial.html               historial y filtros -> js/pantallas/historial.js
 caja.html                    apertura, entradas y retiros, corte -> js/pantallas/caja.js
+catalogos.html               catálogos de administración, permiso catalogos -> js/pantallas/catalogos.js
+empleados.html               el personal (sin acceso al sistema), permiso empleados -> js/pantallas/empleados.js
+usuarios.html                quién entra al sistema, rol y permisos extra -> js/pantallas/usuarios.js
+roles.html                   roles y sus permisos (pantallas y acciones), permiso roles -> js/pantallas/roles.js
 
 css/01-base.css              tokens del Design System, reset, armazón (barra lateral y superior)
 css/02-componentes.css       componentes: botón, campo, diálogo, tabla, insignia, catálogo, orden, configurador
@@ -115,7 +120,7 @@ js/core/catalogo.js          catálogo del POS y producto rápido (`catalogoProd
 js/core/orden.js             modelo de presentación de una orden, para seguimiento y comanda (`modeloOrden`)
 js/core/comanda.js           comanda de cocina: formato 58 mm, impresión y reimpresión (`comandas`)
 js/core/ticket.js            ticket de venta al cerrar la cuenta: logo, datos del negocio, pagos (`tickets`)
-js/core/cancelacion.js       diálogo para cancelar un pedido: motivo y autorización de admin (`cancelaciones`)
+js/core/cancelacion.js       diálogo para cancelar un pedido: motivo y autorización por permiso (`cancelaciones`)
 js/core/sesion.js            `empleado`, guard de sesión y `cerrarSesion()`
 js/core/shell.js             barra lateral y barra superior de todas las pantallas con sesión
 js/pantallas/<pagina>.js     un archivo por pantalla, mismo nombre que el .html

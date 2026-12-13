@@ -33,8 +33,8 @@ los logs.
 
 Prohibido: `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`, `CREATE`, `ALTER`, `DROP`, `GRANT`,
 `REVOKE`, `create policy`, `create function`, `apply_migration`, y llamar una RPC que escriba
-(`cobrar_items`, `login_empleado` cuenta como lectura pero toca credenciales: no se usa para
-probar contraseñas de nadie).
+(`cobrar_items_pagos`; `iniciar_sesion` también, porque crea una sesión, y además toca
+credenciales: no se usa para probar contraseñas de nadie).
 
 Tampoco se escribe **de forma indirecta**: no se usa la app ni el navegador para dar de alta
 datos de prueba, ni un harness que inserte.
@@ -116,17 +116,20 @@ datos sensibles no llevan política de `select`; se exponen con una función
 `security definer` que devuelve **solo** las columnas necesarias:
 
 ```sql
-create or replace function public.login_empleado(p_numero text, p_password text)
-returns table (id uuid, numero_empleado text, nombre text, telefono text, rol_sistema_id uuid)
-language sql security definer set search_path = public, extensions as $$
-  select e.id, e.numero_empleado, e.nombre, e.telefono, e.rol_sistema_id
-  from public.empleados e
-  where e.numero_empleado = p_numero and e.activo = true
-    and e.password_hash = extensions.crypt(p_password, e.password_hash);
+-- `empleados` guarda el sueldo: anon no la lee. Para mostrar quién hizo qué basta id y nombre.
+create or replace function public.nombres_empleados()
+returns table (id uuid, nombre text)
+language sql security definer set search_path to 'public' as $$
+  select e.id, e.nombre from public.empleados e order by e.nombre;
 $$;
-revoke all on function public.login_empleado(text, text) from public;
-grant execute on function public.login_empleado(text, text) to anon;
+revoke all on function public.nombres_empleados() from public;
+grant execute on function public.nombres_empleados() to anon;
 ```
+
+Lo que escribe o lee algo delicado además recibe el **token** de la sesión y lo revisa con
+`sesion_con_permiso(p_token, '<permiso>')`, que falla si la sesión venció o el usuario no tiene
+ese permiso (plan 018). Las funciones internas de ese tipo llevan
+`revoke all … from anon, authenticated`.
 
 Toda función nueva: `security definer` + `set search_path` fijo + `revoke all from public` +
 `grant execute to anon`. Sin el `search_path` la función es un hueco de seguridad.

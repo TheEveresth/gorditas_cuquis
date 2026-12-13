@@ -69,8 +69,10 @@ El `?v=` es la fecha del último cambio. Si se edita un `.css` o `.js`, se sube 
 | `modeloOrden` | `orden.js` | cómo se lee una orden: origen, estado de preparación, qué lleva cada renglón |
 | `comandas` | `comanda.js` | `comandas.imprimir(ordenId)`, `comandas.vistaPrevia(ordenId)`, `comandas.estado(ordenId)`, `comandas.enviar(texto, opciones)` |
 | `tickets` | `ticket.js` | `tickets.vistaPrevia(ordenId, { cobro, atendio })` |
-| `empleado` | `sesion.js` | el empleado de `localStorage`; si no hay, ya redirigió al login |
-| `cerrarSesion()` | `sesion.js` | borra la sesión (no las preferencias del equipo) y vuelve al login |
+| `empleado` | `sesion.js` | el empleado de `localStorage`, con `rol`, `token`, `expira_at` y `permisos`; si no hay, le falta token o permisos, o venció, ya redirigió al login |
+| `tienePermiso(clave)` | `sesion.js` | si la sesión trae ese permiso (`panel`, `catalogos`, `cancelar_pedido`…). Solo para mostrar u ocultar: lo delicado lo decide la base (plan 018) |
+| `PANTALLAS`, `primeraPantalla()` | `sesion.js` | cada pantalla con el permiso que la abre. Una pantalla nueva se agrega aquí; sin permiso, `sesion.js` manda a la primera permitida |
+| `cerrarSesion()` | `sesion.js` | invalida el token en la base, borra la sesión (no las preferencias del equipo) y vuelve al login |
 
 Son scripts clásicos: un `const` del nivel superior es del script, **no** de `window`.
 `typeof window.db` responde `undefined` aunque `db` exista. No sirve para comprobar si cargó.
@@ -79,7 +81,7 @@ Son scripts clásicos: un `const` del nivel superior es del script, **no** de `w
 
 | Llave | Quién la pone | Quién la lee |
 |---|---|---|
-| `empleado` | `index.js` al entrar | todas, vía `sesion.js` |
+| `empleado` | `index.js` al entrar (`iniciar_sesion`: incluye `rol`, `token`, `expira_at`, `permisos`) | todas, vía `sesion.js` |
 | `mesa` | `mesas.js` al elegir mesa | `cuentas.js`, `pos.js`, `shell.js` |
 | `ordenActual` | `cuentas.js`, `pedidos.js` | `pos.js` (y la borra al cobrar) |
 | `navPlegada` | `shell.js` | `shell.js`: la barra lateral plegada fuera del POS |
