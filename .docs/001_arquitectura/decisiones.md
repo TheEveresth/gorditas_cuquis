@@ -13,7 +13,19 @@ El detalle de un cambio vive en su plan (`.docs/002_specs/`); aquí solo la deci
 
 ---
 
+## 2026-12-12 — Se entra como usuario, no como empleado; permisos por rol y extras
+`empleados` es el personal; `usuarios` dice quién de ese personal entra al sistema. Se entra con
+el número de empleado y la contraseña del usuario (bcrypt, RPC `iniciar_sesion`), que devuelve
+un token y los permisos. Lo que alguien puede hacer es lo de su rol más sus permisos extra, y
+solo si el usuario, su empleado y su rol están activos. Siempre debe quedar alguien activo con
+Usuarios y Roles; la base no deja quitarlo. **Por qué:** no todo el personal usa el sistema, los
+nombres se repiten (dos Toñitas, dos Marías) y los accesos tienen que poder ajustarse sin tocar
+código. Planes 017 y 018. Límite aceptado: tomar órdenes, cobrar y la caja revisan el permiso
+solo en pantalla (deuda 019).
+
 ## 2026-12-12 — Caja obligatoria para cobrar, corte a ciegas, cancelar solo con admin
+**Reemplazada en parte el 2026-12-12:** la cancelación ya no la autoriza "un admin" sino quien
+tenga el permiso "Autorizar cancelación" (RPC `cancelar_pedido`, plan 018). Lo de la caja sigue.
 Sin caja abierta no se cobra; el corte se cuenta sin ver el esperado. Un pedido se cancela
 solo sin pagos, con motivo de lista y la contraseña de un admin, que la base verifica con
 bcrypt. **Por qué:** que todo pago caiga en un corte y el corte cuadre de verdad, y que una
@@ -70,6 +82,8 @@ Una transacción, y el monto lo calcula la base. **Por qué:** el navegador mand
 efectivo como monto cobrado.
 
 ## 2026-11-14 — Contraseñas verificadas con `bcrypt` dentro de la base
+**Reemplazada el 2026-12-12** por "Se entra como usuario, no como empleado": sigue siendo bcrypt
+dentro de la base, pero contra `usuarios` y por `iniciar_sesion`; `login_empleado` se borró.
 RPC `login_empleado`; el navegador ya no lee la tabla `empleados`. **Por qué:** estaban en texto
 plano.
 

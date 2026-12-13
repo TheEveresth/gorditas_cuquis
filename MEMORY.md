@@ -10,10 +10,11 @@ entradas; el usuario las aprueba. Sin secretos.
 - Supabase `fkzargiqommrbagqnemm`: una sola base para desarrollo y producción. Todo lo que hay
   de órdenes, pagos, cortes (#1) y cancelaciones (#53) es de prueba. Reales: 0.
 - Catálogo real cargado el 2026-12-11 (plan 013): 42 productos activos, 16 guisos, 6 parejas
-  sin comisión; 1 empleado, 4 mesas. Conteos de filas: `count(*)`.
+  sin comisión. El personal y las mesas se administran desde el POS. Conteos: `count(*)`.
 - `supabase-js` fijado en **2.119.2**; no se sube a `3.x` sin probar todas las pantallas.
 - Pantallas: login, dashboard, mesas, cuentas, tomar-orden (alta y edición), pedidos, pos,
-  historial, caja. Falta: catálogos, reportes, proveedores y gastos, nómina, inventario.
+  historial, caja, catálogos, empleados, usuarios y roles. Falta: reportes, proveedores y
+  gastos, nómina, inventario.
 - No se sube a producción hasta tener catálogos, reportes, proveedores y nómina (2026-12-12).
 - Rama de trabajo: `esantillan`. El remoto `origin` existe pero los agentes no lo tocan.
 - Cobro: solo con caja abierta, efectivo, tarjeta o dividido (plan 016, cerrado 2026-12-12).
@@ -29,8 +30,8 @@ Todas, con su porqué completo: `.docs/001_arquitectura/decisiones.md`. Las que 
 ## Pendientes
 
 - Confirmar con el dueño: pareja sin comisión + un tercer guiso = combinada ($16), supuesto.
-- Plan 015 (en curso): probar de verdad guardar una edición y cambiar de mesa; probar la
-  impresión sin diálogo (`--kiosk-printing`). Después, cerrarlo.
-- Siguiente plan: catálogos de administración (productos, categorías, mesas, empleados,
-  guisos). Con empleados, mostrar nombres en el corte y en el Historial.
+- Planes 017 y 018 cerrados el 2026-12-12 (script 018/08 corrido). Siguiente: reportes,
+  proveedores y gastos o nómina (ver candidatos en `.docs/002_specs/README.md`).
+- Deuda 019: tomar órdenes, cobrar y la caja revisan permisos solo en pantalla; cerrarla junto
+  con la 014.
 - `.docs/002_specs/009_DeudasBd/sql/01_rls_revoke_rls_auto_enable.sql`: escrito, sin ejecutar.
