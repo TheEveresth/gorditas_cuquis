@@ -688,6 +688,7 @@ function pintarGordita() {
               <thead>
                 <tr>
                   <th scope="col">Nombre</th>
+                  <th scope="col">Clave</th>
                   <th scope="col" class="num">Precio adicional</th>
                   <th scope="col">Estado</th>
                   <th scope="col"><span class="sr-only">Acciones</span></th>
@@ -697,6 +698,7 @@ function pintarGordita() {
                 ${opciones.map(o => `
                   <tr class="${o.activo ? "" : "catalogos-inactivo"}">
                     <td><strong>${ui.esc(o.nombre)}</strong></td>
+                    <td>${o.clave ? `<span class="catalogos-clave-celda">${ui.esc(o.clave)}</span>` : '<span class="texto-tenue">Sin clave</span>'}</td>
                     <td class="num importe">${Number(o.precio_delta) > 0 ? `+${ui.dinero(o.precio_delta)}` : '<span class="texto-tenue">Sin cargo</span>'}</td>
                     <td><span class="insignia ${o.activo ? "insignia-exito" : ""}">${o.activo ? "Activo" : "Inactivo"}</span></td>
                     <td class="acciones-celda">
@@ -850,6 +852,7 @@ function abrirOpcion(opcion, clave) {
   $("opcTitulo").textContent = opcion ? `Editar ${nombreGrupo}` : `Agregar ${nombreGrupo}`;
   $("opcNombre").value = opcion ? opcion.nombre : "";
   $("opcPrecio").value = opcion ? Number(opcion.precio_delta).toFixed(2) : "0.00";
+  $("opcClave").value = opcion?.clave || "";
   $("opcRegla").textContent = Number(g.precio_combinada) > 0
     ? "El precio adicional solo se cobra si es el único guiso; con dos o más se cobra la combinada."
     : "El precio adicional se suma al precio base de la gordita.";
@@ -857,6 +860,14 @@ function abrirOpcion(opcion, clave) {
 
   cerrarOpc = ui.abrirModal(fondoOpc, { foco: "#opcNombre" });
 }
+
+// La clave se guarda en mayúsculas: se ve así desde que se escribe.
+$("opcClave").addEventListener("input", e => {
+  const campo = e.target;
+  const pos = campo.selectionStart;
+  campo.value = campo.value.toUpperCase();
+  campo.setSelectionRange(pos, pos);
+});
 
 formOpc.addEventListener("submit", e => {
   e.preventDefault();
@@ -866,16 +877,23 @@ formOpc.addEventListener("submit", e => {
 async function guardarOpcion() {
   const nombre = $("opcNombre").value.replace(/\s+/g, " ").trim();
   const precio = leerPrecio($("opcPrecio"));
+  const clave = $("opcClave").value.trim().toUpperCase();
 
   if (!nombre) return errorOpcion("Escribe el nombre.", $("opcNombre"));
   if (precio === null) return errorOpcion("Escribe un precio adicional válido (cero o más).", $("opcPrecio"));
+  if (clave && !/^[A-Z0-9]{1,4}$/.test(clave)) {
+    return errorOpcion("La clave lleva de 1 a 4 letras o números, sin espacios ni acentos.", $("opcClave"));
+  }
+  const repetida = gordita.opciones.find(o => o.grupo === grupoOpcion && o.clave === clave && o.id !== opcionEditada?.id);
+  if (clave && repetida) return errorOpcion(`La clave ${clave} ya la usa ${repetida.nombre}.`, $("opcClave"));
 
   const resultado = await datos.adminGuardarModificador(empleado.token, {
     id: opcionEditada ? opcionEditada.id : null,
     grupo: grupoOpcion,
     nombre,
     precio_delta: precio,
-    activo: opcionEditada ? opcionEditada.activo : true
+    activo: opcionEditada ? opcionEditada.activo : true,
+    clave
   });
 
   if (resultado.sesionVencida) {

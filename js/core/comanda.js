@@ -8,8 +8,10 @@
 // Tres piezas separadas:
 //   1. modelo  -> modeloOrden.paraCocina (orden.js), sale de la orden YA
 //                 GUARDADA en la base, nunca del carrito.
-//   2. texto   -> comandas.texto(modelo): texto plano de ancho fijo.
-//   3. envío   -> enviar(texto): diálogo de impresión del navegador hacia la
+//   2. formato -> comandas.html(modelo): ancho fijo para el encabezado y las
+//                 notas, letra grande para el cliente y las gorditas por clave
+//                 (plan 020). comandas.texto(modelo) da lo mismo en texto plano.
+//   3. envío   -> enviar(...): diálogo de impresión del navegador hacia la
 //                 impresora instalada en Windows (driver PV-IMP-58MM-SC).
 //
 // Lo que se puede saber y lo que no: el navegador no informa si el papel
@@ -34,6 +36,8 @@ const comandas = (() => {
   // `margenMm`; si se corta a la derecha, `areaMm`.
   const PAPEL = { anchoMm: 58, areaMm: 48, columnas: 32, margenMm: 0 };
   const LLAVE = "comandasImpresas";
+  // Peso de la letra grande: normal. Si en la térmica sale tenue, 500.
+  const PESO_GRANDE = 400;
   const DIAS_REGISTRO = 3;
 
   let enCurso = false;
@@ -64,8 +68,11 @@ const comandas = (() => {
   }
 
   // Lo que se preparó: si cambia, la orden se modificó después de imprimir.
+  // Sin las claves (plan 020): cambiar una clave en el catálogo no es cambiar
+  // la orden, y así las huellas guardadas antes del plan siguen valiendo.
   function huella(modelo) {
-    return JSON.stringify(modelo.paquetes.map(p => [p.nombre, p.renglones]));
+    const sinClaves = ({ codigo, claveTortilla, cargoTortilla, clavesExtra, ...r }) => r;
+    return JSON.stringify(modelo.paquetes.map(p => [p.nombre, p.renglones.map(sinClaves)]));
   }
 
   // ----------------------------------------------------------
@@ -111,62 +118,116 @@ const comandas = (() => {
     return d.toLocaleString("es-MX", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
   }
 
+  // La comanda se arma como piezas: `chica` es texto de ancho fijo (32
+  // columnas, como siempre) y `grande` es letra proporcional del tamaño del
+  // "Gracias" del ticket, sin negrita, para lo que la cocina lee de lejos: el
+  // cliente y las gorditas por clave (plan 020). Las piezas chicas seguidas
+  // se juntan en un solo <pre>.
+  //
   // `copia`: { numero, original } cuando es reimpresión.
   // `agregado`: true cuando el modelo trae solo lo que se agregó al editar.
-  function texto(modelo, { copia = null, agregado = false } = {}) {
-    const L = [];
+  function piezas(modelo, { copia = null, agregado = false } = {}) {
+    const P = [];
+    const chica = (...lineas) => lineas.forEach(texto => P.push({ tipo: "chica", texto }));
+    const grande = (texto, cantidad = null, extra = "") => P.push({ tipo: "grande", texto, cantidad, extra });
 
-    L.push(centrar("GORDITAS CUQUIS"));
-    L.push(centrar("COMANDA COCINA"));
+    chica(centrar("GORDITAS CUQUIS"), centrar("COMANDA COCINA"));
 
     if (copia) {
-      L.push(raya("*"));
-      L.push(centrar(`REIMPRESIÓN · COPIA ${copia.numero}`));
-      L.push(centrar("NO PREPARAR DE NUEVO"));
-      L.push(centrar(`Original ${fecha(copia.original)}`));
-      L.push(raya("*"));
+      chica(raya("*"), centrar(`REIMPRESIÓN · COPIA ${copia.numero}`), centrar("NO PREPARAR DE NUEVO"),
+        centrar(`Original ${fecha(copia.original)}`), raya("*"));
     } else if (agregado) {
-      L.push(raya("*"));
-      L.push(centrar("AGREGADO A LA ORDEN"));
-      L.push(centrar("PREPARAR SOLO ESTO"));
-      L.push(raya("*"));
+      chica(raya("*"), centrar("AGREGADO A LA ORDEN"), centrar("PREPARAR SOLO ESTO"), raya("*"));
     } else {
-      L.push(raya());
+      chica(raya());
     }
 
-    L.push(dosColumnas(`ORDEN #${modelo.folio}`, modelo.origen.toUpperCase()));
-    L.push(`Hora: ${fecha(modelo.creada)}`);
-    if (modelo.cliente) L.push(...envolver(`Cliente: ${modelo.cliente}`, 2, 0));
-    L.push(raya());
+    chica(dosColumnas(`ORDEN #${modelo.folio}`, modelo.origen.toUpperCase()), `Hora: ${fecha(modelo.creada)}`);
+    if (modelo.cliente) {
+      chica(raya());
+      grande(modelo.cliente);
+    }
+    chica(raya());
 
     modelo.paquetes.forEach((paquete, i) => {
-      if (i > 0) L.push(raya());
-      L.push(paquete.nombre.toUpperCase());
+      if (i > 0) chica(raya());
+      chica(paquete.nombre.toUpperCase());
 
-      paquete.renglones.forEach(r => {
-        L.push(...envolver(`${r.cantidad} x ${r.nombre.toUpperCase()}`, 6, 1));
-        if (r.tortilla) L.push(...envolver(r.tortilla, 6));
-        if (r.guisos.length > 1) L.push(...envolver(r.guisos.join(" + "), 6));
-        if (r.extras.length) L.push(...envolver(`Extra: ${r.extras.join(", ")}`, 6));
-        if (r.nota) L.push(...envolver(`NOTA: ${r.nota}`, 6));
+      // Gorditas agrupadas por tortilla, la base primero, como en el papel.
+      const gorditas = paquete.renglones.filter(r => r.esGordita);
+      const tortillas = [];
+      gorditas.forEach(r => {
+        let t = tortillas.find(x => x.nombre === r.tortilla);
+        if (!t) tortillas.push(t = { nombre: r.tortilla, cargo: r.cargoTortilla, renglones: [] });
+        // Iguales (mismos guisos, extras y nota) se suman: "2 FQ", como en el papel.
+        const llave = JSON.stringify([r.guisos, r.extras, r.nota]);
+        const igual = t.renglones.find(x => x.llave === llave);
+        if (igual) igual.cantidad += r.cantidad;
+        else t.renglones.push({ ...r, llave });
+      });
+      tortillas.sort((a, b) => a.cargo - b.cargo);
+
+      tortillas.forEach(t => {
+        if (t.nombre) grande(t.nombre.toUpperCase(), null, "tortilla");
+        t.renglones.forEach(r => {
+          // Sin clave en algún guiso: sus nombres completos.
+          // Los extras van en el mismo renglón y en grande, entre paréntesis
+          // para no confundirlos con un guiso: "FQ (PG)".
+          const extras = r.extras.length ? ` (${(r.clavesExtra.length ? r.clavesExtra : r.extras).join(", ")})` : "";
+          grande((r.codigo || r.guisos.join(" + ")) + extras, r.cantidad);
+          if (r.nota) chica(...envolver(`NOTA: ${r.nota}`, 6, 4));
+        });
+      });
+
+      paquete.renglones.filter(r => !r.esGordita).forEach(r => {
+        chica(...envolver(`${r.cantidad} x ${r.nombre.toUpperCase()}`, 6, 1));
+        if (r.tortilla) chica(...envolver(r.tortilla, 6));
+        if (r.extras.length) chica(...envolver(`Extra: ${r.extras.join(", ")}`, 6));
+        if (r.nota) chica(...envolver(`NOTA: ${r.nota}`, 6));
       });
     });
 
     if (modelo.excepciones || modelo.notas) {
-      L.push(raya("="));
-      if (modelo.excepciones) L.push(...envolver(`EXCEPCIONES: ${modelo.excepciones}`, 2, 0));
-      if (modelo.notas) L.push(...envolver(`NOTAS: ${modelo.notas}`, 2, 0));
+      chica(raya("="));
+      if (modelo.excepciones) chica(...envolver(`EXCEPCIONES: ${modelo.excepciones}`, 2, 0));
+      if (modelo.notas) chica(...envolver(`NOTAS: ${modelo.notas}`, 2, 0));
     }
 
-    L.push(raya());
+    chica(raya());
     if (modelo.totalGorditas > 0) {
-      L.push(`TOTAL: ${modelo.totalGorditas} GORDITA${modelo.totalGorditas === 1 ? "" : "S"}`);
+      chica(`TOTAL: ${modelo.totalGorditas} GORDITA${modelo.totalGorditas === 1 ? "" : "S"}`);
     }
-    L.push(`Impresa: ${fecha()}`);
-    L.push("");
-    L.push("");
+    chica(`Impresa: ${fecha()}`);
 
-    return L.join("\n");
+    return P;
+  }
+
+  // Texto plano de la comanda (todo en ancho fijo). Para registro y pruebas.
+  function texto(modelo, opciones) {
+    return piezas(modelo, opciones).map(p => p.tipo === "chica" ? p.texto
+      : (p.cantidad != null ? `${p.cantidad}  ${p.texto}` : p.texto)).join("\n") + "\n\n";
+  }
+
+  // El mismo contenido en HTML, para el papel y para la vista previa.
+  function html(modelo, opciones) {
+    const salida = [];
+    let pre = [];
+    const cerrarPre = () => {
+      if (pre.length) salida.push(`<pre>${ui.esc(pre.join("\n"))}</pre>`);
+      pre = [];
+    };
+
+    piezas(modelo, opciones).forEach(p => {
+      if (p.tipo === "chica") return pre.push(p.texto);
+      cerrarPre();
+      const clase = `comanda-grande${p.cantidad == null ? " comanda-grande-sola" : ""}${p.extra ? ` comanda-grande-${p.extra}` : ""}`;
+      salida.push(p.cantidad != null
+        ? `<div class="${clase}"><span class="comanda-cantidad">${ui.esc(p.cantidad)}</span><span>${ui.esc(p.texto)}</span></div>`
+        : `<div class="${clase}">${ui.esc(p.texto)}</div>`);
+    });
+    cerrarPre();
+
+    return salida.join("");
   }
 
   // ----------------------------------------------------------
@@ -181,7 +242,9 @@ const comandas = (() => {
   // `cabecera` y `pie` son HTML opcional alrededor del texto: el ticket de
   // venta (ticket.js) pone ahí el logo y el agradecimiento. El evento `load`
   // del iframe espera a que cargue la imagen antes de imprimir.
-  function enviar(contenido, { titulo = "Comanda", cabecera = "", pie = "" } = {}) {
+  // `cuerpo`: HTML ya escapado en lugar del texto (la comanda con letra
+  // grande, html()). Sin él, `contenido` va como texto en un <pre>.
+  function enviar(contenido, { titulo = "Comanda", cabecera = "", pie = "", cuerpo = "" } = {}) {
     return new Promise((resolver, rechazar) => {
       const marco = document.createElement("iframe");
       marco.setAttribute("aria-hidden", "true");
@@ -195,7 +258,7 @@ const comandas = (() => {
         <style>
           @page { size: ${PAPEL.anchoMm}mm auto; margin: 0; }
           html, body { margin: 0; padding: 0; background: #fff; color: #000; }
-          pre, .cabecera, .pie { width: ${PAPEL.areaMm}mm; margin: 0 0 0 ${PAPEL.margenMm}mm; box-sizing: border-box; }
+          pre, .cabecera, .pie, .comanda-grande { width: ${PAPEL.areaMm}mm; margin: 0 0 0 ${PAPEL.margenMm}mm; box-sizing: border-box; }
           pre { padding: 0 0 2mm;
                 font: 700 ${fuenteMm}mm/1.25 Consolas, "Courier New", monospace;
                 white-space: pre-wrap; word-break: break-word; }
@@ -203,9 +266,18 @@ const comandas = (() => {
           .cabecera:empty, .pie:empty { display: none; }
           .cabecera img { display: block; width: 36mm; max-width: 100%; height: auto; margin: 0 auto 1mm; image-rendering: pixelated; }
           .pie { font: 800 4.2mm/1.2 Arial, sans-serif; }
+          /* Comanda (plan 020): el tamaño del "Gracias", sin negrita */
+          .cuerpo pre { padding: 0; }
+          .cuerpo pre:last-child { padding-bottom: 2mm; }
+          .comanda-grande { font: ${PESO_GRANDE} 4.2mm/1.25 Arial, sans-serif; padding: 0.4mm 0;
+                            display: grid; grid-template-columns: auto 1fr; column-gap: 2.5mm;
+                            overflow-wrap: anywhere; }
+          .comanda-grande-sola { display: block; }
+          .comanda-cantidad { min-width: 5mm; text-align: right; }
+          .comanda-grande-tortilla { margin-top: 1mm; text-decoration: underline; text-underline-offset: 0.8mm; }
           /* Espacio para cortar el papel sin perder la última línea */
           body::after { content: ""; display: block; height: 6mm; }
-        </style></head><body><div class="cabecera">${cabecera}</div><pre></pre><div class="pie">${pie}</div></body></html>`;
+        </style></head><body><div class="cabecera">${cabecera}</div>${cuerpo ? `<div class="cuerpo">${cuerpo}</div>` : "<pre></pre>"}<div class="pie">${pie}</div></body></html>`;
 
       // Se resuelve en una tarea propia de esta ventana (setTimeout), no dentro
       // del `afterprint` del iframe: si no, lo que siga después de imprimir
@@ -226,7 +298,7 @@ const comandas = (() => {
       marco.addEventListener("load", () => {
         try {
           const ventana = marco.contentWindow;
-          ventana.document.querySelector("pre").textContent = contenido;
+          if (!cuerpo) ventana.document.querySelector("pre").textContent = contenido;
           ventana.addEventListener("afterprint", () => terminar());
           ventana.focus();
           ventana.print();
@@ -301,7 +373,7 @@ const comandas = (() => {
       }
 
       try {
-        await enviar(texto(modelo, { copia }));
+        await enviar(texto(modelo, { copia }), { cuerpo: html(modelo, { copia }) });
       } catch (error) {
         console.error("Error al imprimir la comanda", error);
         await ui.alerta("No se pudo abrir la impresión. La orden sigue guardada; reintenta desde Pedidos.", {
@@ -351,11 +423,11 @@ const comandas = (() => {
     if (!modelo) return "error";
 
     const previo = estado(ordenId);
-    const contenido = texto(modelo, previo ? { copia: { numero: previo.veces + 1, original: previo.primera || previo.ultima } } : {});
+    const contenido = html(modelo, previo ? { copia: { numero: previo.veces + 1, original: previo.primera || previo.ultima } } : {});
 
     const accion = await ui.dialogo({
       titulo: titulo || `Comanda #${modelo.folio}`,
-      html: `<pre class="comanda-vista">${ui.esc(contenido)}</pre>`,
+      html: `<div class="comanda-papel">${contenido}</div>`,
       tono: "info",
       nombreIcono: "nota",
       acciones: [
@@ -372,11 +444,12 @@ const comandas = (() => {
   // registro es de la comanda completa y sirve para marcar sus copias.
   async function vistaPreviaAgregado(modelo, { titulo, cerrar = "Cerrar" } = {}) {
     const contenido = texto(modelo, { agregado: true });
+    const cuerpo = html(modelo, { agregado: true });
 
     const imprimir = await ui.dialogo({
       titulo: titulo || `Agregado a la orden #${modelo.folio}`,
       mensaje: "La comanda lleva solo lo que se agregó.",
-      html: `<pre class="comanda-vista">${ui.esc(contenido)}</pre>`,
+      html: `<div class="comanda-papel">${cuerpo}</div>`,
       tono: "info",
       nombreIcono: "nota",
       acciones: [
@@ -388,7 +461,7 @@ const comandas = (() => {
     if (!imprimir) return "cancelada";
 
     try {
-      await enviar(contenido, { titulo: `Agregado ${modelo.folio}` });
+      await enviar(contenido, { titulo: `Agregado ${modelo.folio}`, cuerpo });
       ui.toast("Comanda de lo agregado enviada", "exito");
       return "impresa";
     } catch (error) {
@@ -398,6 +471,6 @@ const comandas = (() => {
     }
   }
 
-  return { imprimir, vistaPrevia, vistaPreviaAgregado, estado, texto, enviar, PAPEL, formato: { raya, centrar, dosColumnas, envolver, fecha } };
+  return { imprimir, vistaPrevia, vistaPreviaAgregado, estado, texto, html, enviar, PAPEL, formato: { raya, centrar, dosColumnas, envolver, fecha } };
 
 })();

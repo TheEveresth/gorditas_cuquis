@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Catálogos | Gorditas Cuquis</title>
   <link rel="icon" type="image/png" href="favicon.png">
-  <link rel="stylesheet" href="css/01-base.css?v=2026-12-12u">
-  <link rel="stylesheet" href="css/02-componentes.css?v=2026-12-12u">
-  <link rel="stylesheet" href="css/03-pantallas.css?v=2026-12-12u">
+  <link rel="stylesheet" href="css/01-base.css?v=2026-12-12w">
+  <link rel="stylesheet" href="css/02-componentes.css?v=2026-12-12w">
+  <link rel="stylesheet" href="css/03-pantallas.css?v=2026-12-12w">
 </head>
 <body data-pantalla="catalogos">
 
@@ -201,6 +201,11 @@
         </div>
       </div>
       <p class="campo-ayuda" id="opcRegla"></p>
+      <div class="campo">
+        <label class="campo-etiqueta" for="opcClave">Clave para la comanda</label>
+        <input type="text" id="opcClave" class="entrada catalogos-clave" maxlength="4" autocomplete="off" spellcheck="false" aria-describedby="opcClaveAyuda">
+        <p class="campo-ayuda" id="opcClaveAyuda">De 1 a 4 letras o números, como la escribe la cocina (PR, CH, DIS). Sin clave, la comanda lleva el nombre completo.</p>
+      </div>
       <p class="campo-error oculto" id="opcError" role="alert"></p>
     </div>
     <footer class="dialogo-pie">
@@ -300,12 +305,12 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
-<script src="js/core/conexion.js?v=2026-12-12u"></script>
-<script src="js/core/ui.js?v=2026-12-12u"></script>
-<script src="js/core/datos.js?v=2026-12-12u"></script>
-<script src="js/core/sesion.js?v=2026-12-12u"></script>
-<script src="js/core/shell.js?v=2026-12-12u"></script>
-<script src="js/pantallas/catalogos.js?v=2026-12-12u"></script>
+<script src="js/core/conexion.js?v=2026-12-12w"></script>
+<script src="js/core/ui.js?v=2026-12-12w"></script>
+<script src="js/core/datos.js?v=2026-12-12w"></script>
+<script src="js/core/sesion.js?v=2026-12-12w"></script>
+<script src="js/core/shell.js?v=2026-12-12w"></script>
+<script src="js/pantallas/catalogos.js?v=2026-12-12w"></script>
 
 </body>
 </html>

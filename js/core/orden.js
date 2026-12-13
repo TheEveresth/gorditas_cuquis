@@ -76,6 +76,12 @@ const modeloOrden = (() => {
     const deGrupo = g => mods.filter(m => m.modificadores?.grupo === g).map(m => m.nombre);
 
     const guisos = deGrupo("guiso");
+    // Claves de la comanda (plan 020), del catálogo vigente: null si falta alguna.
+    const clavesDe = g => {
+      const claves = mods.filter(m => m.modificadores?.grupo === g).map(m => m.modificadores.clave || null);
+      return claves.length && claves.every(Boolean) ? claves : null;
+    };
+    const clavesGuiso = clavesDe("guiso");
     const producto = item.nombre_personalizado || item.productos?.nombre || item.nombre || "Producto";
 
     let nombre = producto;
@@ -89,7 +95,13 @@ const modeloOrden = (() => {
       guisos,
       extras: deGrupo("extra"),
       nota: item.notas || "",
-      esGordita: guisos.length > 0
+      esGordita: guisos.length > 0,
+      // "R+Q" para la comanda; "" si algún guiso no tiene clave (sale el nombre).
+      codigo: clavesGuiso ? clavesGuiso.join("+") : "",
+      claveTortilla: clavesDe("tortilla")?.[0] || "",
+      // La tortilla base (sin cargo, maíz) va primero en la comanda.
+      cargoTortilla: Number(mods.find(m => m.modificadores?.grupo === "tortilla")?.precio_delta) || 0,
+      clavesExtra: clavesDe("extra") || []
     };
   }
 

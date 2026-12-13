@@ -943,6 +943,60 @@
   justify-self: center;
 }
 
+/* Comanda con letra grande (plan 020): el papel a escala. El ancho son las 32
+   columnas de la térmica; la letra grande guarda la proporción del papel
+   (4.2 mm contra 2.5 mm de la fija) y va sin negrita, como sale impresa. */
+.comanda-papel {
+  /* 32 columnas y un poco de holgura: el borde y el redondeo de la fuente */
+  width: calc(34ch + 2 * var(--esp-3));
+  box-sizing: border-box;
+  max-height: 46vh;
+  overflow-y: auto;
+  justify-self: center;
+  padding: var(--esp-4) var(--esp-3);
+  background: #FFFEFB;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-sm);
+  box-shadow: var(--sombra-1);
+  font-family: var(--fuente-mono);
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--color-texto);
+}
+
+.comanda-papel pre {
+  margin: 0;
+  font: inherit;
+  white-space: pre;
+}
+
+.comanda-grande {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 0.7em;
+  padding: 2px 0;
+  font-family: Arial, sans-serif;
+  font-size: 1.68em;
+  font-weight: 400;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.comanda-grande-sola {
+  display: block;
+}
+
+.comanda-cantidad {
+  min-width: 1.2em;
+  text-align: right;
+}
+
+.comanda-grande-tortilla {
+  margin-top: 4px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 /* Ticket de venta: el mismo papel que la comanda, con logo y agradecimiento */
 .ticket-vista {
   display: grid;
@@ -1138,6 +1192,20 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--esp-3);
+}
+
+/* Clave de la comanda (plan 020): corta y en mayúsculas, como en el papel */
+.catalogos-clave {
+  max-width: 10ch;
+  font-family: var(--fuente-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.catalogos-clave-celda {
+  font-family: var(--fuente-mono);
+  font-weight: 650;
+  letter-spacing: 0.05em;
 }
 
 /* Desde tableta, la página no se desplaza: pestañas, filtros y botones quedan

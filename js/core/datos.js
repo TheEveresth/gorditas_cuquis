@@ -251,7 +251,7 @@ const datos = {
           orden_item_modificadores (
             nombre,
             precio_delta,
-            modificadores ( grupo )
+            modificadores ( grupo, clave )
           )
         )
       `)
@@ -475,7 +475,7 @@ const datos = {
           orden_item_modificadores (
             nombre,
             precio_delta,
-            modificadores ( grupo )
+            modificadores ( grupo, clave )
           )
         )
       `)
@@ -903,7 +903,7 @@ const datos = {
     const [grupos, opciones, parejas] = await Promise.all([
       db.from("modificador_grupos").select("clave, nombre, minimo, maximo, precio_combinada, orden")
         .order("orden", { ascending: true }),
-      db.from("modificadores").select("id, grupo, nombre, precio_delta, activo")
+      db.from("modificadores").select("id, grupo, nombre, clave, precio_delta, activo")
         .order("nombre", { ascending: true }),
       db.from("modificador_excepciones").select("modificador_id, con_modificador_id, motivo")
     ]);
@@ -925,7 +925,9 @@ const datos = {
       p_grupo: opcion.grupo,
       p_nombre: opcion.nombre,
       p_precio_delta: opcion.precio_delta,
-      p_activo: opcion.activo
+      p_activo: opcion.activo,
+      // "" quita la clave; null (o sin el campo) deja la que tenía
+      p_clave: opcion.clave ?? null
     });
   },
 
