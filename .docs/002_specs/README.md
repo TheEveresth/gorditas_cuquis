@@ -11,6 +11,7 @@ empezar, así que no crece a resumen. El procedimiento está en la skill `plan-c
 | [016](016_CajaYCancelacion/) | Caja, pago dividido y cancelación | **cerrado** 2026-12-12 | apertura y corte de caja, pago efectivo + tarjeta, cancelar pedidos con autorización de admin |
 | [017](017_CatalogosAdmin/) | Catálogos de administración | **cerrado** 2026-12-12 | productos, categorías, gordita, mesas y empleados desde el POS, con sesión verificada por la base |
 | [018](018_UsuariosRolesPermisos/) | Usuarios, roles y permisos | **cerrado** 2026-12-12 | separa el personal de quién entra al sistema; roles editables con permisos de pantalla y de acción |
+| [020](020_ClavesComanda/) | Claves de guiso en la comanda | **cerrado** 2026-12-12 | la comanda de cocina saca `cantidad + clave` en letra grande, agrupada por tortilla; probada en la térmica |
 
 Estados: `abierto` (escrito, sin empezar), `en curso`, `cerrado`.
 

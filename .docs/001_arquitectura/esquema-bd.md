@@ -91,8 +91,9 @@ Refrescos y Especiales cuelgan de Bebidas; las bebidas apuntan a la subcategorí
 modificador_grupos:       clave text NN (pk), nombre text NN, minimo integer NN,
                           maximo integer, precio_combinada numeric NN, orden integer NN
 modificadores:            id uuid NN, grupo text NN -> modificador_grupos.clave, nombre text NN,
-                          precio_delta numeric NN, activo boolean NN, created_at
-                          unique (grupo, nombre)
+                          precio_delta numeric NN, activo boolean NN, created_at,
+                          clave text (1-4 [A-Z0-9], plan 020)
+                          unique (grupo, nombre); unique (grupo, clave) where clave is not null
 modificador_excepciones:  modificador_id uuid NN, con_modificador_id uuid NN, motivo text
                           pk (los dos), check (distintos); los dos -> modificadores.id
 orden_item_modificadores: id uuid NN, orden_item_id uuid NN -> orden_items (on delete cascade),
@@ -187,7 +188,7 @@ Leídas de `pg_proc` el 2026-12-12. Todas `security definer` con `search_path` f
 | `cerrar_orden_pagada(p_orden_id)` | sí | Cierra una cuenta que quedó sin renglones pendientes. |
 | `abrir_caja(p_empleado_id, p_fondo)` · `registrar_movimiento_caja(p_empleado_id, p_tipo, p_monto, p_motivo)` · `cerrar_caja(p_empleado_id, p_efectivo_contado, p_notas)` | sí | La caja. **Sin token**: los permisos `caja_corte` y `caja_movimientos` solo los revisa la pantalla (límite del plan 018). |
 | `cancelar_pedido(p_token, p_orden_id, p_motivo, p_detalle, p_autoriza_numero, p_autoriza_password)` | sí | Cancela una orden abierta sin pagos. Pide `cancelar_pedido`; con `autorizar_cancelacion` se autoriza solo, sin él valida número y contraseña de un usuario que lo tenga. |
-| `admin_guardar_producto`, `admin_guardar_categoria`, `admin_guardar_mesa`, `admin_guardar_modificador`, `admin_guardar_precio_combinada`, `admin_agregar_pareja`, `admin_quitar_pareja` | sí | Catálogos (plan 017), con token y permiso `catalogos`; dejan bitácora. |
+| `admin_guardar_producto`, `admin_guardar_categoria`, `admin_guardar_mesa`, `admin_guardar_modificador`, `admin_guardar_precio_combinada`, `admin_agregar_pareja`, `admin_quitar_pareja` | sí | Catálogos (plan 017), con token y permiso `catalogos`; dejan bitácora. `admin_guardar_modificador` lleva `p_clave` desde el plan 020 (nula conserva la que había, `''` la quita). |
 | `admin_listar_empleados(p_token)` · `admin_guardar_empleado(p_token, p_id, p_numero, p_nombre, p_telefono, p_sueldo_semanal, p_activo)` | sí | El personal, permiso `empleados`; el sueldo solo con `ver_sueldos`. |
 | `admin_listar_usuarios` · `admin_empleados_sin_usuario` · `admin_guardar_usuario(p_token, p_id, p_empleado_id, p_rol_id, p_activo, p_password, p_permisos_extra)` | sí | Usuarios, permiso `usuarios`. Contraseña y extras nulos = no cambian. |
 | `admin_listar_roles` · `admin_guardar_rol(p_token, p_id, p_nombre, p_descripcion, p_activo, p_permisos)` | sí | Roles: listar con `roles` o `usuarios`; guardar con `roles`. |

@@ -112,3 +112,7 @@ Historial con su motivo. No se imprime nada para la cocina.
   marcadas REIMPRESIÓN según un registro **de ese equipo**; imprimir no cambia preparación ni
   pago. Falta probarla en la impresora física y decidir cómo se avisan los cambios a una orden
   ya impresa (`.docs/REFACTOR_PROGRESS.md`).
+  Desde el plan 020 las gorditas salen como `cantidad + clave` (`2 FQ`, `1 R+Q`) en letra grande
+  sin negrita, con sus extras entre paréntesis (`1 FQ (PG)`), agrupadas por tortilla (maíz primero)
+  y sumando las iguales; el cliente también va
+  en grande. Un guiso sin clave sale con su nombre. Las claves se editan en Catálogos › Gordita.

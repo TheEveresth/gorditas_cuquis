@@ -13,6 +13,15 @@ El detalle de un cambio vive en su plan (`.docs/002_specs/`); aquí solo la deci
 
 ---
 
+## 2026-12-12 — La comanda de cocina usa claves de guiso en letra grande
+Cada guiso, tortilla y extra tiene una clave corta (`modificadores.clave`, 1 a 4 letras o
+números, editable en Catálogos › Gordita). La comanda saca las gorditas como `cantidad + clave`
+en letra grande sin negrita, agrupadas por tortilla; la combinada une claves con `+` (`R+Q`) y los
+extras van entre paréntesis (`FQ (PG)`). La clave se lee del catálogo vigente, no se copia a la
+orden. El ticket y las pantallas siguen con el nombre completo. **Por qué:** así anota la cocina
+a mano y se lee de un vistazo; con el nombre completo en letra chica le costaba a quien arma las
+gorditas. Plan 020.
+
 ## 2026-12-12 — Se entra como usuario, no como empleado; permisos por rol y extras
 `empleados` es el personal; `usuarios` dice quién de ese personal entra al sistema. Se entra con
 el número de empleado y la contraseña del usuario (bcrypt, RPC `iniciar_sesion`), que devuelve
