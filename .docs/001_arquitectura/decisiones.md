@@ -13,6 +13,13 @@ El detalle de un cambio vive en su plan (`.docs/002_specs/`); aquí solo la deci
 
 ---
 
+## 2026-12-13 — Comanda en dos columnas y bebidas aparte
+Con dos o más paquetes con gorditas, la comanda va en dos columnas (el 3 debajo del 1) y la letra
+grande baja a 3.8 mm. Lo que no es gordita sale al final, en "BEBIDAS Y OTROS", con su paquete
+(`P1`, `P2`), en lugar de que el sistema avise al servir. **Por qué:** con varios paquetes la
+comanda crecía y gastaba papel; así la anota la cocina a mano, y la cocina solo prepara gorditas.
+Avisar al servir dependería de que alguien mire la pantalla. Probada en la térmica.
+
 ## 2026-12-12 — La comanda de cocina usa claves de guiso en letra grande
 Cada guiso, tortilla y extra tiene una clave corta (`modificadores.clave`, 1 a 4 letras o
 números, editable en Catálogos › Gordita). La comanda saca las gorditas como `cantidad + clave`

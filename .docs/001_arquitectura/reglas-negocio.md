@@ -116,3 +116,7 @@ Historial con su motivo. No se imprime nada para la cocina.
   sin negrita, con sus extras entre paréntesis (`1 FQ (PG)`), agrupadas por tortilla (maíz primero)
   y sumando las iguales; el cliente también va
   en grande. Un guiso sin clave sale con su nombre. Las claves se editan en Catálogos › Gordita.
+  Desde el 2026-12-13: con dos o más paquetes con gorditas, van en dos columnas (el 3 debajo del
+  1) y la letra grande baja de 4.2 a 3.8 mm; una combinada larga se parte después de un `+`. Lo
+  que no es gordita (bebidas, postres) no va con las gorditas: sale al final en "BEBIDAS Y OTROS",
+  en letra chica, con el paquete al que pertenece (`P1`, `P2`) cuando la orden tiene más de uno.
