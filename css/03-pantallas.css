@@ -553,6 +553,40 @@
   min-height: 0;
 }
 
+/* Captura: un paquete que no es el activo se ve plegado, en una línea */
+.paquete-resumen {
+  display: flex;
+  align-items: baseline;
+  gap: var(--esp-2);
+  width: 100%;
+  min-height: 40px;
+  padding: var(--esp-2) var(--esp-3);
+  border: none;
+  border-top: 1px solid var(--color-borde);
+  background: transparent;
+  color: var(--color-texto-2);
+  font-size: var(--texto-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.paquete-resumen:hover {
+  background: var(--color-superficie-2);
+}
+
+.paquete-resumen-piezas {
+  flex: none;
+  font-weight: 650;
+  color: var(--color-texto);
+}
+
+.paquete-resumen-lista {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 /* Cobro: "Ocultar productos" deja toda la pantalla a la cuenta */
 .page-pos.productos-ocultos {
   grid-template-columns: minmax(0, 1fr);
@@ -989,6 +1023,31 @@
 .comanda-cantidad {
   min-width: 1.2em;
   text-align: right;
+}
+
+/* Dos columnas (el paquete 3 debajo del 1); letra grande a 3.8 mm en papel */
+.comanda-columnas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.comanda-celda {
+  min-width: 0;
+  padding: 2px 0 4px;
+}
+
+.comanda-celda + .comanda-celda {
+  border-left: 1px solid var(--color-texto);
+  padding-left: 6px;
+}
+
+.comanda-celda pre {
+  white-space: pre-wrap;
+}
+
+.comanda-celda .comanda-grande {
+  font-size: 1.52em;
+  column-gap: 0.4em;
 }
 
 .comanda-grande-tortilla {

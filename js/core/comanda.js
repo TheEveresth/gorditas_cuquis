@@ -38,6 +38,8 @@ const comandas = (() => {
   const LLAVE = "comandasImpresas";
   // Peso de la letra grande: normal. Si en la térmica sale tenue, 500.
   const PESO_GRANDE = 400;
+  // En dos columnas la letra grande baja a 3.8 mm (4.2 en una sola).
+  const GRANDE_COLUMNAS_MM = 3.8;
   const DIAS_REGISTRO = 3;
 
   let enCurso = false;
@@ -93,14 +95,16 @@ const comandas = (() => {
   }
 
   // Parte un texto largo en renglones de N columnas, con sangría.
-  function envolver(texto, sangria = 0, primera = sangria) {
+  // `ancho`: columnas disponibles; menos que N dentro de una columna de la
+  // comanda en dos columnas.
+  function envolver(texto, sangria = 0, primera = sangria, ancho = N) {
     const palabras = String(texto).split(/\s+/).filter(Boolean);
     const lineas = [];
     let linea = " ".repeat(primera);
     let base = primera;
 
     palabras.forEach(p => {
-      const libre = N - linea.length - (linea.trim() ? 1 : 0);
+      const libre = ancho - linea.length - (linea.trim() ? 1 : 0);
       if (p.length > libre && linea.trim()) {
         lineas.push(linea);
         linea = " ".repeat(sangria);
@@ -116,6 +120,52 @@ const comandas = (() => {
   function fecha(valor) {
     const d = valor ? new Date(valor) : new Date();
     return d.toLocaleString("es-MX", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  }
+
+  // Columnas de texto fijo dentro de una celda de la comanda en dos columnas:
+  // la mitad del papel menos el espacio y la raya que las separan.
+  const COLUMNAS_CELDA = 14;
+
+  // "Paquete 3" -> "P3". Si el nombre no trae número, su lugar en la orden.
+  function etiquetaPaquete(paquete, indice) {
+    const numero = String(paquete.nombre || "").match(/(\d+)\s*$/);
+    return `P${numero ? numero[1] : indice + 1}`;
+  }
+
+  // Las gorditas de un paquete, agrupadas por tortilla (la base primero),
+  // como en el papel. `ancho`: columnas de texto fijo disponibles.
+  function bloquePaquete(paquete, ancho) {
+    const B = [];
+    const chica = (...lineas) => lineas.forEach(texto => B.push({ tipo: "chica", texto }));
+    const grande = (texto, cantidad = null, extra = "") => B.push({ tipo: "grande", texto, cantidad, extra });
+
+    chica(paquete.nombre.toUpperCase());
+
+    const tortillas = [];
+    paquete.renglones.filter(r => r.esGordita).forEach(r => {
+      let t = tortillas.find(x => x.nombre === r.tortilla);
+      if (!t) tortillas.push(t = { nombre: r.tortilla, cargo: r.cargoTortilla, renglones: [] });
+      // Iguales (mismos guisos, extras y nota) se suman: "2 FQ", como en el papel.
+      const llave = JSON.stringify([r.guisos, r.extras, r.nota]);
+      const igual = t.renglones.find(x => x.llave === llave);
+      if (igual) igual.cantidad += r.cantidad;
+      else t.renglones.push({ ...r, llave });
+    });
+    tortillas.sort((a, b) => a.cargo - b.cargo);
+
+    tortillas.forEach(t => {
+      if (t.nombre) grande(t.nombre.toUpperCase(), null, "tortilla");
+      t.renglones.forEach(r => {
+        // Sin clave en algún guiso: sus nombres completos. Los extras van en
+        // el mismo renglón, entre paréntesis para no confundirlos con un
+        // guiso: "FQ (PG)".
+        const extras = r.extras.length ? ` (${(r.clavesExtra.length ? r.clavesExtra : r.extras).join(", ")})` : "";
+        grande((r.codigo || r.guisos.join(" + ")) + extras, r.cantidad);
+        if (r.nota) chica(...envolver(`NOTA: ${r.nota}`, 2, 2, ancho));
+      });
+    });
+
+    return B;
   }
 
   // La comanda se arma como piezas: `chica` es texto de ancho fijo (32
@@ -149,43 +199,40 @@ const comandas = (() => {
     }
     chica(raya());
 
-    modelo.paquetes.forEach((paquete, i) => {
-      if (i > 0) chica(raya());
-      chica(paquete.nombre.toUpperCase());
+    // Solo los paquetes con gorditas van a la parte de cocina. Con dos o
+    // más, en dos columnas (el 3 debajo del 1), con la letra un poco más chica
+    // para que quepa; lo demás (bebidas, postres) va aparte al final, con el
+    // paquete al que pertenece: P1, P2.
+    const conGorditas = modelo.paquetes.filter(p => p.renglones.some(r => r.esGordita));
+    const enColumnas = conGorditas.length >= 2;
 
-      // Gorditas agrupadas por tortilla, la base primero, como en el papel.
-      const gorditas = paquete.renglones.filter(r => r.esGordita);
-      const tortillas = [];
-      gorditas.forEach(r => {
-        let t = tortillas.find(x => x.nombre === r.tortilla);
-        if (!t) tortillas.push(t = { nombre: r.tortilla, cargo: r.cargoTortilla, renglones: [] });
-        // Iguales (mismos guisos, extras y nota) se suman: "2 FQ", como en el papel.
-        const llave = JSON.stringify([r.guisos, r.extras, r.nota]);
-        const igual = t.renglones.find(x => x.llave === llave);
-        if (igual) igual.cantidad += r.cantidad;
-        else t.renglones.push({ ...r, llave });
-      });
-      tortillas.sort((a, b) => a.cargo - b.cargo);
+    if (enColumnas) {
+      for (let i = 0; i < conGorditas.length; i += 2) {
+        if (i > 0) chica(raya());
+        P.push({ tipo: "columnas", celdas: conGorditas.slice(i, i + 2).map(p => bloquePaquete(p, COLUMNAS_CELDA)) });
+      }
+    } else {
+      conGorditas.forEach(p => P.push(...bloquePaquete(p, N)));
+    }
 
-      tortillas.forEach(t => {
-        if (t.nombre) grande(t.nombre.toUpperCase(), null, "tortilla");
-        t.renglones.forEach(r => {
-          // Sin clave en algún guiso: sus nombres completos.
-          // Los extras van en el mismo renglón y en grande, entre paréntesis
-          // para no confundirlos con un guiso: "FQ (PG)".
-          const extras = r.extras.length ? ` (${(r.clavesExtra.length ? r.clavesExtra : r.extras).join(", ")})` : "";
-          grande((r.codigo || r.guisos.join(" + ")) + extras, r.cantidad);
-          if (r.nota) chica(...envolver(`NOTA: ${r.nota}`, 6, 4));
-        });
-      });
+    const otros = modelo.paquetes.flatMap((p, i) => p.renglones
+      .filter(r => !r.esGordita)
+      .map(r => ({ r, etiqueta: etiquetaPaquete(p, i) })));
+    const variosPaquetes = modelo.paquetes.length > 1;
 
-      paquete.renglones.filter(r => !r.esGordita).forEach(r => {
-        chica(...envolver(`${r.cantidad} x ${r.nombre.toUpperCase()}`, 6, 1));
-        if (r.tortilla) chica(...envolver(r.tortilla, 6));
-        if (r.extras.length) chica(...envolver(`Extra: ${r.extras.join(", ")}`, 6));
-        if (r.nota) chica(...envolver(`NOTA: ${r.nota}`, 6));
+    if (otros.length) {
+      if (conGorditas.length) chica(raya());
+      chica("BEBIDAS Y OTROS");
+      otros.forEach(({ r, etiqueta }) => {
+        const marca = variosPaquetes ? ` ${etiqueta}` : "";
+        const lineas = envolver(`${r.cantidad} x ${r.nombre.toUpperCase()}`, 5, 1, N - marca.length);
+        lineas[0] = lineas[0].padEnd(N - marca.length) + marca;
+        chica(...lineas);
+        if (r.tortilla) chica(...envolver(r.tortilla, 5));
+        if (r.extras.length) chica(...envolver(`Extra: ${r.extras.join(", ")}`, 5));
+        if (r.nota) chica(...envolver(`NOTA: ${r.nota}`, 5));
       });
-    });
+    }
 
     if (modelo.excepciones || modelo.notas) {
       chica(raya("="));
@@ -203,13 +250,23 @@ const comandas = (() => {
   }
 
   // Texto plano de la comanda (todo en ancho fijo). Para registro y pruebas.
+  // Las dos columnas se ponen lado a lado, separadas por "|".
+  function lineasTexto(lista) {
+    return lista.flatMap(p => {
+      if (p.tipo === "chica") return [p.texto];
+      if (p.tipo === "grande") return [p.cantidad != null ? `${p.cantidad}  ${p.texto}` : p.texto];
+      const [izq, der = []] = p.celdas.map(lineasTexto);
+      return Array.from({ length: Math.max(izq.length, der.length) }, (_, i) =>
+        `${(izq[i] || "").padEnd(COLUMNAS_CELDA)} | ${der[i] || ""}`.trimEnd());
+    });
+  }
+
   function texto(modelo, opciones) {
-    return piezas(modelo, opciones).map(p => p.tipo === "chica" ? p.texto
-      : (p.cantidad != null ? `${p.cantidad}  ${p.texto}` : p.texto)).join("\n") + "\n\n";
+    return lineasTexto(piezas(modelo, opciones)).join("\n") + "\n\n";
   }
 
   // El mismo contenido en HTML, para el papel y para la vista previa.
-  function html(modelo, opciones) {
+  function htmlDe(lista) {
     const salida = [];
     let pre = [];
     const cerrarPre = () => {
@@ -217,17 +274,27 @@ const comandas = (() => {
       pre = [];
     };
 
-    piezas(modelo, opciones).forEach(p => {
+    lista.forEach(p => {
       if (p.tipo === "chica") return pre.push(p.texto);
       cerrarPre();
+      if (p.tipo === "columnas") {
+        salida.push(`<div class="comanda-columnas">${p.celdas.map(c => `<div class="comanda-celda">${htmlDe(c)}</div>`).join("")}</div>`);
+        return;
+      }
       const clase = `comanda-grande${p.cantidad == null ? " comanda-grande-sola" : ""}${p.extra ? ` comanda-grande-${p.extra}` : ""}`;
+      // Una combinada larga se parte después de un "+", no a media clave.
+      const textoHtml = ui.esc(p.texto).replace(/\+/g, "+<wbr>");
       salida.push(p.cantidad != null
-        ? `<div class="${clase}"><span class="comanda-cantidad">${ui.esc(p.cantidad)}</span><span>${ui.esc(p.texto)}</span></div>`
-        : `<div class="${clase}">${ui.esc(p.texto)}</div>`);
+        ? `<div class="${clase}"><span class="comanda-cantidad">${ui.esc(p.cantidad)}</span><span>${textoHtml}</span></div>`
+        : `<div class="${clase}">${textoHtml}</div>`);
     });
     cerrarPre();
 
     return salida.join("");
+  }
+
+  function html(modelo, opciones) {
+    return htmlDe(piezas(modelo, opciones));
   }
 
   // ----------------------------------------------------------
@@ -268,13 +335,21 @@ const comandas = (() => {
           .pie { font: 800 4.2mm/1.2 Arial, sans-serif; }
           /* Comanda (plan 020): el tamaño del "Gracias", sin negrita */
           .cuerpo pre { padding: 0; }
-          .cuerpo pre:last-child { padding-bottom: 2mm; }
+          .cuerpo > pre:last-child { padding-bottom: 2mm; }
           .comanda-grande { font: ${PESO_GRANDE} 4.2mm/1.25 Arial, sans-serif; padding: 0.4mm 0;
                             display: grid; grid-template-columns: auto 1fr; column-gap: 2.5mm;
                             overflow-wrap: anywhere; }
           .comanda-grande-sola { display: block; }
           .comanda-cantidad { min-width: 5mm; text-align: right; }
           .comanda-grande-tortilla { margin-top: 1mm; text-decoration: underline; text-underline-offset: 0.8mm; }
+          /* Dos columnas: el 3 debajo del 1; letra grande a 3.8 mm para que quepa */
+          .comanda-columnas { width: ${PAPEL.areaMm}mm; margin: 0 0 0 ${PAPEL.margenMm}mm;
+                              display: grid; grid-template-columns: 1fr 1fr; }
+          .comanda-celda { min-width: 0; padding: 0.5mm 0 1mm; }
+          .comanda-celda + .comanda-celda { border-left: 0.3mm solid #000; padding-left: 1.5mm; }
+          .comanda-celda pre, .comanda-celda .comanda-grande { width: auto; margin: 0; padding-bottom: 0; }
+          .comanda-celda .comanda-grande { font-size: ${GRANDE_COLUMNAS_MM}mm; column-gap: 1.5mm; }
+          .comanda-celda .comanda-cantidad { min-width: 3mm; }
           /* Espacio para cortar el papel sin perder la última línea */
           body::after { content: ""; display: block; height: 6mm; }
         </style></head><body><div class="cabecera">${cabecera}</div>${cuerpo ? `<div class="cuerpo">${cuerpo}</div>` : "<pre></pre>"}<div class="pie">${pie}</div></body></html>`;

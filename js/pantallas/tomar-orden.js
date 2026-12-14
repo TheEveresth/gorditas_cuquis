@@ -148,6 +148,7 @@ function crearPaquete() {
   paqueteActivoId = paquete.idLocal;
 
   pintar();
+  mostrarPaqueteActivo();
 }
 
 // ---------- reglas de la edición ----------
@@ -209,6 +210,29 @@ function hayPaqueteActivo() {
 function cambiarPaqueteActivo(idLocal) {
   paqueteActivoId = idLocal;
   pintar();
+  mostrarPaqueteActivo();
+}
+
+// Lleva la lista de la orden al inicio del paquete activo: con varios
+// paquetes, el elegido quedaba abajo y había que buscarlo.
+function mostrarPaqueteActivo() {
+  const lista = $("carrito");
+  const seccion = lista.querySelector(".paquete.activo");
+  if (!seccion) return;
+
+  const margen = parseFloat(getComputedStyle(lista).paddingTop) || 0;
+  const destino = lista.scrollTop + seccion.getBoundingClientRect().top - lista.getBoundingClientRect().top - margen;
+  const suave = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  lista.scrollTo({ top: Math.max(0, destino), behavior: suave ? "smooth" : "auto" });
+
+  // La pestaña del paquete también, si la fila se pasa del ancho.
+  const pestanas = $("paquetesTabs");
+  const pestana = pestanas.querySelector('[aria-selected="true"]');
+  if (pestana) {
+    const izquierda = pestana.offsetLeft - pestanas.offsetLeft;
+    const fuera = izquierda < pestanas.scrollLeft || izquierda + pestana.offsetWidth > pestanas.scrollLeft + pestanas.clientWidth;
+    if (fuera) pestanas.scrollTo({ left: Math.max(0, izquierda - 8), behavior: suave ? "smooth" : "auto" });
+  }
 }
 
 function pintarPaquetes() {
@@ -472,6 +496,18 @@ function detalleHtml(item) {
     : ui.esc(p)).join(" · ");
 }
 
+// Un paquete que no es el activo se ve plegado: una línea con lo que lleva.
+// Así el activo queda completo a la vista; tocarlo lo activa y lo despliega.
+function resumenPaqueteHtml(paquete) {
+  const piezas = paquete.items.reduce((s, i) => s + i.cantidad, 0);
+  const lista = paquete.items.map(i => `${i.cantidad} ${i.nombre}`).join(" · ");
+  return `
+    <button type="button" class="paquete-resumen" data-accion="activar" data-paquete="${paquete.idLocal}">
+      <span class="paquete-resumen-piezas">${piezas} ${piezas === 1 ? "pieza" : "piezas"}</span>
+      <span class="paquete-resumen-lista">${ui.esc(lista)}</span>
+    </button>`;
+}
+
 function pintarCarrito() {
   const contenedor = $("carrito");
 
@@ -496,7 +532,9 @@ function pintarCarrito() {
         </div>
         ${paquete.items.length === 0
           ? `<div class="paquete-vacio">Sin productos. ${activo ? "Elige del catálogo." : "Tócalo para activarlo."}</div>`
-          : paquete.items.map(item => renglonHtml(paquete, item)).join("")}
+          : activo
+            ? paquete.items.map(item => renglonHtml(paquete, item)).join("")
+            : resumenPaqueteHtml(paquete)}
       </section>`;
   }).join("");
 }
@@ -832,6 +870,7 @@ async function iniciarEdicion(ordenId) {
   $("btnCancelarEdicion").classList.remove("oculto");
 
   pintar();
+  mostrarPaqueteActivo();
 }
 
 $("btnCancelarEdicion").addEventListener("click", async () => {
