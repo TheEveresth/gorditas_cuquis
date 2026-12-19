@@ -98,6 +98,8 @@ const gorditas = (() => {
   // Con dos o mas del mismo grupo y precio_combinada > 0, se cobra la combinada
   // una vez EN LUGAR de los deltas; salvo que sean exactamente dos y formen una
   // pareja sin comision, que no cobra nada.
+  // Aqui solo se muestra: lo que se cobra lo calcula la base con la misma regla
+  // (precio_renglon, plan 021). Si cambia aqui, cambia alla.
   function armarPrecio(producto, elegidos) {
     const renglones = [];
 

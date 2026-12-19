@@ -645,8 +645,6 @@ async function guardarOrden() {
   }
 
   let mesaId = null;
-  // Una orden de mesa nace "pendiente"; una para llevar, "en_produccion".
-  let estadoPreparacion = "en_produccion";
 
   if (tipo === "local") {
     mesaId = $("mesaSelect").value;
@@ -655,43 +653,21 @@ async function guardarOrden() {
       marcarInvalido("mesaSelect", "Selecciona una mesa");
       return;
     }
-
-    estadoPreparacion = "pendiente";
   }
 
-  const total = calcularTotal();
-
-  const orden = await datos.crearOrden({
-    mesa_id: mesaId,
-    empleado_id: empleado.id,
+  // Plan 021: una sola llamada. La base pone el empleado (el de la sesión), el
+  // estado de preparación, los precios y los totales. Si falla no se guarda
+  // nada y el carrito sigue aquí para volver a intentar.
+  const orden = await datos.crearOrden(empleado.token, {
     tipo,
-    estado: "abierta",
-    estado_preparacion: estadoPreparacion,
-    referencia: nombreCliente,
+    mesa_id: mesaId,
     nombre_cliente: nombreCliente,
     telefono_cliente: telefonoCliente || null,
     excepciones: excepciones || null,
-    notas: notas || null,
-    subtotal: total,
-    descuento: 0,
-    total
-  }, "Error al guardar orden");
+    notas: notas || null
+  }, paquetesNuevos());
 
   if (!orden) return;
-
-  const completa = await guardarRenglones(orden);
-
-  // La orden ya existe aunque haya fallado algún renglón: no se deja guardar
-  // otra vez (sería una orden duplicada). Se manda a revisarla.
-  if (!completa) {
-    paquetes = [];
-    await ui.alerta(
-      "La orden se creó, pero no se guardaron todos los productos. Ábrela desde Pedidos para revisarla y completarla; no la vuelvas a capturar.",
-      { titulo: "Orden incompleta", tono: "aviso", aceptar: "Ir a Pedidos" }
-    );
-    window.location.href = "pedidos.html";
-    return;
-  }
 
   paquetes = [];
   paqueteActivoId = null;
@@ -716,55 +692,31 @@ async function guardarOrden() {
   window.location.href = "pedidos.html";
 }
 
-// Guarda los renglones NUEVOS (no `existente`) de cada paquete; un paquete
-// que ya está en la base (`dbId`) se reutiliza. Devuelve true si se guardó todo.
-async function guardarRenglones(orden) {
-  for (const paquete of paquetes) {
-    const nuevos = paquete.items.filter(item => !item.existente);
-    if (nuevos.length === 0) continue;
+// Los renglones NUEVOS (no `existente`) de cada paquete, como los recibe la
+// base: un paquete ya guardado (`dbId`) va por su id. El precio de un producto
+// del catálogo no viaja: lo calcula la base con la misma regla de gordita.js.
+function paquetesNuevos() {
+  return paquetes
+    .map(paquete => ({ paquete, nuevos: paquete.items.filter(item => !item.existente) }))
+    .filter(({ nuevos }) => nuevos.length > 0)
+    .map(({ paquete, nuevos }) => ({
+      ...(paquete.dbId ? { paquete_id: paquete.dbId } : { nombre: paquete.nombre }),
+      items: nuevos.map(renglonParaLaBase)
+    }));
+}
 
-    const paqueteGuardado = paquete.dbId
-      ? { id: paquete.dbId }
-      : await datos.crearPaquete(orden.id, paquete.nombre, "Hubo un error al guardar un paquete");
-
-    if (!paqueteGuardado) return false;
-    paquete.dbId = paqueteGuardado.id;
-
-    const renglon = item => ({
-      orden_id: orden.id,
-      paquete_id: paqueteGuardado.id,
-      producto_id: item.esRapido ? null : item.producto_id,
-      nombre_personalizado: item.esRapido ? item.nombre : null,
-      cantidad: item.cantidad,
-      precio_unitario: item.precio_unitario,
-      notas: item.notas || null
-    });
-
-    const planos = nuevos.filter(item => !item.modificadores);
-    const conModificadores = nuevos.filter(item => item.modificadores);
-
-    if (planos.length > 0) {
-      const guardados = await datos.agregarItems(
-        planos.map(renglon),
-        "Hubo un error al guardar productos"
-      );
-
-      if (!guardados) return false;
-    }
-
-    // Uno por uno: cada gordita necesita el id de su renglón para guardar lo que lleva.
-    for (const item of conModificadores) {
-      const guardado = await datos.agregarItemConModificadores(
-        renglon(item),
-        item.modificadores,
-        "Hubo un error al guardar una gordita"
-      );
-
-      if (!guardado) return false;
-    }
+// El producto rápido sí lleva su precio: lo escribe el cajero.
+function renglonParaLaBase(item) {
+  if (item.esRapido) {
+    return { nombre: item.nombre, precio: item.precio_unitario, cantidad: item.cantidad, notas: item.notas || null };
   }
 
-  return true;
+  return {
+    producto_id: item.producto_id,
+    cantidad: item.cantidad,
+    notas: item.notas || null,
+    seleccion: item.seleccion || null
+  };
 }
 
 $("btnGuardar").addEventListener("click", e => ui.ocupado(e.currentTarget, guardarOrden));
@@ -896,9 +848,8 @@ function salirDeEdicion() {
   window.location.href = volver;
 }
 
-// Escribe solo la diferencia con lo que había. No es una sola transacción
-// (como el alta): si algo falla a la mitad se avisa y se manda a revisar la
-// orden, que nunca queda duplicada.
+// Manda solo la diferencia con lo que había, en una sola llamada: si algo
+// falla no se guarda nada y los cambios siguen en pantalla (plan 021).
 async function guardarCambios() {
   const nombreCliente = $("nombreCliente").value.replace(/\s+/g, " ").trim();
 
@@ -936,49 +887,32 @@ async function guardarCambios() {
   }
 
   const agregados = hayAgregados();
-  let completo = true;
 
-  // 1. Lo que se quitó y lo que cambió de cantidad.
-  for (const dbId of edicion.eliminados) {
-    completo = await datos.eliminarItem(dbId) && completo;
-  }
+  const cantidades = paquetes.flatMap(p => p.items)
+    .filter(item => item.existente && item.cantidad !== item.cantidadOriginal)
+    .map(item => ({ item_id: item.dbId, cantidad: item.cantidad }));
 
-  for (const paquete of paquetes) {
-    for (const item of paquete.items) {
-      if (item.existente && item.cantidad !== item.cantidadOriginal) {
-        completo = await datos.cambiarCantidadItem(item.dbId, item.cantidad, "Error al cambiar una cantidad") && completo;
-      }
-    }
-  }
+  // Si se agregó algo a una orden ya servida, la base la regresa a "por
+  // preparar" (volver_a_preparar): la cocina tiene trabajo otra vez.
+  const resultado = await datos.editarOrden(empleado.token, orden.id, {
+    datos: {
+      nombre_cliente: nombreCliente,
+      telefono_cliente: $("telefonoCliente").value.trim() || null,
+      excepciones: $("excepciones").value.trim() || null,
+      notas: $("notas").value.trim() || null,
+      mesa_id: nuevaMesa ? nuevaMesa.id : null
+    },
+    eliminar: edicion.eliminados,
+    cantidades,
+    descartar_paquetes: edicion.paquetesEliminados,
+    nuevos: paquetesNuevos(),
+    volver_a_preparar: true
+  });
 
-  for (const paqueteId of edicion.paquetesEliminados) {
-    completo = await datos.eliminarPaquete(paqueteId) && completo;
-  }
-
-  // 2. Lo nuevo.
-  completo = await guardarRenglones(orden) && completo;
-
-  // 3. Datos de la orden y total. Si se agregó algo a una orden ya servida,
-  //    vuelve a "por preparar": la cocina tiene trabajo otra vez.
-  const total = calcularTotal();
-  const campos = {
-    referencia: nombreCliente,
-    nombre_cliente: nombreCliente,
-    telefono_cliente: $("telefonoCliente").value.trim() || null,
-    excepciones: $("excepciones").value.trim() || null,
-    notas: $("notas").value.trim() || null,
-    subtotal: total,
-    total
-  };
-  if (nuevaMesa) campos.mesa_id = nuevaMesa.id;
-  if (agregados && edicion.servida) {
-    campos.estado_preparacion = orden.tipo === "local" ? "pendiente" : "en_produccion";
-  }
-  const ordenActualizada = await datos.actualizarOrden(orden.id, campos);
-  completo = ordenActualizada && completo;
+  if (!resultado) return;
 
   // La comanda de lo agregado y el regreso a Cuentas ya van con la mesa nueva.
-  if (ordenActualizada && nuevaMesa) edicion.mesa = nuevaMesa;
+  if (nuevaMesa) edicion.mesa = nuevaMesa;
 
   // Si se quitó lo único que faltaba por cobrar, lo que queda ya está pagado.
   const restantes = paquetes.flatMap(p => p.items);
@@ -989,17 +923,9 @@ async function guardarCambios() {
   edicion.eliminados = [];
   edicion.paquetesEliminados = [];
 
-  if (!completo) {
-    await ui.alerta("Algunos cambios no se guardaron. Revisa la orden antes de cobrarla o de volver a editarla.", {
-      titulo: "Cambios incompletos", tono: "aviso", aceptar: "Revisar"
-    });
-    salirDeEdicion();
-    return;
-  }
-
   if (agregados) {
     await imprimirAgregado(orden);
-  } else if (yaPagada && (await datos.cerrarOrdenPagada(orden.id))?.cerrada) {
+  } else if (yaPagada && (await datos.cerrarOrdenPagada(empleado.token, orden.id))?.cerrada) {
     // Ya no hay nada que cobrar: la cuenta se cierra y no tiene caso volver al cobro.
     await ui.alerta("Todo lo que queda ya estaba pagado, así que la cuenta se cerró. El ticket se puede imprimir desde Historial.", {
       titulo: "Cuenta cerrada", tono: "exito", aceptar: "Continuar"

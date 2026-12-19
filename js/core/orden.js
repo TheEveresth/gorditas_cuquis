@@ -39,6 +39,8 @@ const modeloOrden = (() => {
   }
 
   // Lo que sigue para una orden abierta: { valor, texto, icono } o null.
+  // La base aplica la misma regla en cambiar_estado_preparacion_sesion (plan 021):
+  // si cambia aquí, cambia allá.
   function siguienteEstado(orden) {
     const actual = orden.estado_preparacion;
     if (actual === "listo" || actual === "entregado") return null;

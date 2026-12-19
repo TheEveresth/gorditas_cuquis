@@ -378,70 +378,63 @@ const datos = {
     return data;
   },
 
-  // `campos` son las columnas de `ordenes`; devuelve la orden creada.
-  async crearOrden(campos, mensaje = "Error al crear la cuenta") {
-    const { data, error } = await db
-      .from("ordenes")
-      .insert([campos])
-      .select()
-      .single();
+  // Plan 021: la orden se crea y se edita con el token. La base pone el
+  // empleado, el precio de cada renglon y los totales; el navegador manda que
+  // se pidio, no cuanto cuesta. Cada llamada es una sola transaccion: si falla,
+  // no se guarda nada.
+  //
+  // Un renglon: { producto_id, cantidad, notas, seleccion } (seleccion: los
+  // ids elegidos por grupo de la gordita) o { nombre, precio, cantidad, notas }
+  // para un producto rapido. Un paquete: { paquete_id } si ya existe o
+  // { nombre } si es nuevo, con `items`.
+
+  // `orden`: { tipo, mesa_id, nombre_cliente, telefono_cliente, excepciones,
+  // notas }. Devuelve la orden creada o null.
+  async crearOrden(token, orden, paquetes, mensaje = "Error al guardar la orden") {
+    const { data, error } = await db.rpc("crear_orden_sesion", {
+      p_token: token,
+      p_orden: orden,
+      p_paquetes: paquetes
+    });
 
     if (error) {
-      avisarError(mensaje, error);
+      avisarError(`${mensaje}: ${error.message}`, error);
       return null;
     }
 
     return data;
   },
 
-  async actualizarTotalesOrden(ordenId, subtotal, total) {
-    const { error } = await db
-      .from("ordenes")
-      .update({ subtotal, total })
-      .eq("id", ordenId);
+  // `cambios` (todo opcional): { datos, eliminar, cantidades,
+  // descartar_paquetes, nuevos, volver_a_preparar }; ver editar_orden_sesion
+  // en el script 05 del plan 021. Devuelve { orden, paquetes, conservados } o
+  // null si fallo.
+  async editarOrden(token, ordenId, cambios, mensaje = "Error al guardar los cambios") {
+    const { data, error } = await db.rpc("editar_orden_sesion", {
+      p_token: token,
+      p_orden_id: ordenId,
+      p_cambios: cambios
+    });
 
     if (error) {
-      avisarError("Error al actualizar total de la cuenta", error);
-      return false;
+      avisarError(`${mensaje}: ${error.message}`, error);
+      return null;
     }
 
-    return true;
+    return data;
   },
 
-  // Cambia columnas de una orden ABIERTA (datos del cliente, notas, totales,
-  // estado de preparacion). Devuelve false si fallo o si ya no estaba abierta.
-  async actualizarOrden(ordenId, campos, mensaje = "Error al actualizar la orden") {
-    const { data, error } = await db
-      .from("ordenes")
-      .update(campos)
-      .eq("id", ordenId)
-      .eq("estado", "abierta")
-      .select("id");
+  // `estado`: el que da modeloOrden.siguienteEstado. La base revisa el permiso
+  // `pedidos` y que sea el estado que sigue. No toca el pago ni cierra la orden.
+  async cambiarEstadoPreparacion(token, ordenId, estado) {
+    const { error } = await db.rpc("cambiar_estado_preparacion_sesion", {
+      p_token: token,
+      p_orden_id: ordenId,
+      p_estado: estado
+    });
 
     if (error) {
-      avisarError(mensaje, error);
-      return false;
-    }
-
-    if (!data || data.length === 0) {
-      ui.toast("La orden ya no está abierta: no se guardó el cambio", "aviso");
-      return false;
-    }
-
-    return true;
-  },
-
-  // `estado`: un valor del check de ordenes.estado_preparacion
-  // (ver modeloOrden.siguienteEstado). No toca el pago ni cierra la orden.
-  async cambiarEstadoPreparacion(ordenId, estado) {
-    const { error } = await db
-      .from("ordenes")
-      .update({ estado_preparacion: estado })
-      .eq("id", ordenId)
-      .eq("estado", "abierta");
-
-    if (error) {
-      avisarError("Error al cambiar el estado del pedido", error);
+      avisarError(`No se cambió el estado del pedido: ${error.message}`, error);
       return false;
     }
 
@@ -490,158 +483,43 @@ const datos = {
     return data;
   },
 
-  async crearPaquete(ordenId, nombre, mensaje = "Error al crear paquete") {
-    const { data, error } = await db
-      .from("orden_paquetes")
-      .insert([{ orden_id: ordenId, nombre }])
-      .select()
-      .single();
+  // ----------------------------------------------------------
+  // RENGLONES Y PAQUETES DESDE EL COBRO
+  // ----------------------------------------------------------
+  // Cada cambio del cobro es una llamada a editar_orden_sesion. Devuelven
+  // true/false (o el paquete creado) y avisan si fallo.
 
-    if (error) {
-      avisarError(mensaje, error);
-      return null;
-    }
-
-    return data;
+  // `item`: { producto_id, cantidad, notas, seleccion } o, si es producto
+  // rapido, { nombre, precio, cantidad }.
+  async agregarRenglon(token, ordenId, paqueteId, item, mensaje = "Error al agregar producto") {
+    const r = await this.editarOrden(token, ordenId, { nuevos: [{ paquete_id: paqueteId, items: [item] }] }, mensaje);
+    return Boolean(r);
   },
 
-  // Solo un paquete vacio: los renglones se borran antes (sus modificadores
-  // se van en cascada).
-  async eliminarPaquete(paqueteId) {
-    const { error } = await db
-      .from("orden_paquetes")
-      .delete()
-      .eq("id", paqueteId);
-
-    if (error) {
-      avisarError("Error al quitar el paquete", error);
-      return false;
-    }
-
-    return true;
+  async cambiarCantidadItem(token, ordenId, itemId, cantidad, mensaje = "Error al actualizar producto") {
+    const r = await this.editarOrden(token, ordenId, { cantidades: [{ item_id: itemId, cantidad }] }, mensaje);
+    return Boolean(r);
   },
 
-  // Descartar un paquete desde el cobro: borra sus renglones sin pagar y luego
-  // el paquete. Si otro cajero cobró algo mientras tanto, el paquete se queda:
-  // la llave de orden_items es "on delete set null" y dejaría renglones
-  // pagados sin paquete, fuera de la vista del cobro.
-  async descartarPaquete(paqueteId) {
-    const { error: errorItems } = await db
-      .from("orden_items")
-      .delete()
-      .eq("paquete_id", paqueteId)
-      .eq("pagado", false);
+  async eliminarItem(token, ordenId, itemId) {
+    const r = await this.editarOrden(token, ordenId, { eliminar: [itemId] }, "Error al eliminar producto");
+    return Boolean(r);
+  },
 
-    if (errorItems) {
-      avisarError("Error al quitar los productos del paquete", errorItems);
-      return false;
-    }
+  // Devuelve { id, nombre } del paquete nuevo, o null.
+  async crearPaquete(token, ordenId, nombre, mensaje = "Error al crear paquete") {
+    const r = await this.editarOrden(token, ordenId, { nuevos: [{ nombre, items: [] }] }, mensaje);
+    return r?.paquetes?.[0] || null;
+  },
 
-    const { count, error: errorCuenta } = await db
-      .from("orden_items")
-      .select("id", { count: "exact", head: true })
-      .eq("paquete_id", paqueteId);
+  // Borra lo pendiente del paquete y el paquete. Si otro cajero cobró algo
+  // mientras tanto, el paquete se queda con lo cobrado y se avisa.
+  async descartarPaquete(token, ordenId, paqueteId) {
+    const r = await this.editarOrden(token, ordenId, { descartar_paquetes: [paqueteId] }, "Error al quitar el paquete");
+    if (!r) return false;
 
-    if (errorCuenta) {
-      avisarError("Error al revisar el paquete", errorCuenta);
-      return false;
-    }
-
-    if (count > 0) {
+    if ((r.conservados || []).length > 0) {
       ui.toast("El paquete tiene productos cobrados: se quedó en la cuenta", "aviso");
-      return false;
-    }
-
-    return this.eliminarPaquete(paqueteId);
-  },
-
-  // ----------------------------------------------------------
-  // RENGLONES DE LA ORDEN
-  // ----------------------------------------------------------
-
-  async agregarItem(item, mensaje = "Error al agregar producto") {
-    const { error } = await db
-      .from("orden_items")
-      .insert([item]);
-
-    if (error) {
-      avisarError(mensaje, error);
-      return false;
-    }
-
-    return true;
-  },
-
-  async agregarItems(items, mensaje = "Error al agregar los productos") {
-    const { error } = await db
-      .from("orden_items")
-      .insert(items);
-
-    if (error) {
-      avisarError(mensaje, error);
-      return false;
-    }
-
-    return true;
-  },
-
-  // Un renglon que lleva modificadores (la gordita): primero el renglon, para
-  // tener su id, y luego lo que lleva. No es atomico: si falla el segundo
-  // paso el renglon queda con su precio correcto pero sin el detalle, y se
-  // avisa. El dinero vive en `precio_unitario`, no en los modificadores.
-  async agregarItemConModificadores(item, modificadores, mensaje = "Error al agregar producto") {
-    const { data, error } = await db
-      .from("orden_items")
-      .insert([item])
-      .select("id")
-      .single();
-
-    if (error) {
-      avisarError(mensaje, error);
-      return false;
-    }
-
-    const filas = modificadores.map(m => ({
-      orden_item_id: data.id,
-      modificador_id: m.modificador_id,
-      nombre: m.nombre,
-      precio_delta: m.precio_delta
-    }));
-
-    const { error: errorMods } = await db
-      .from("orden_item_modificadores")
-      .insert(filas);
-
-    if (errorMods) {
-      avisarError("Se guardó la gordita, pero no lo que lleva. Revisa la cuenta.", errorMods);
-      return false;
-    }
-
-    return true;
-  },
-
-  async cambiarCantidadItem(itemId, cantidad, mensaje = "Error al actualizar producto") {
-    const { error } = await db
-      .from("orden_items")
-      .update({ cantidad })
-      .eq("id", itemId);
-
-    if (error) {
-      avisarError(mensaje, error);
-      return false;
-    }
-
-    return true;
-  },
-
-  async eliminarItem(itemId) {
-    const { error } = await db
-      .from("orden_items")
-      .delete()
-      .eq("id", itemId);
-
-    if (error) {
-      avisarError("Error al eliminar producto", error);
       return false;
     }
 
@@ -661,12 +539,14 @@ const datos = {
   // { total_cobrado, items_cobrados, pendientes, cerrada, cambio, corte_id }.
   // `null` si fallo; `{ error }` con el mensaje de la base para que el cobro
   // sepa si fue porque la caja se cerro.
-  async cobrarItemsPagos(ordenId, itemIds, pagos, empleadoId) {
-    const { data, error } = await db.rpc("cobrar_items_pagos", {
+  // Plan 021: va con el token; el cajero que se guarda es el de la sesion y la
+  // base exige el permiso `cobro`.
+  async cobrarItemsPagos(token, ordenId, itemIds, pagos) {
+    const { data, error } = await db.rpc("cobrar_items_pagos_sesion", {
+      p_token: token,
       p_orden_id: ordenId,
       p_item_ids: itemIds,
-      p_pagos: pagos,
-      p_empleado_id: empleadoId
+      p_pagos: pagos
     });
 
     if (error) {
@@ -681,11 +561,15 @@ const datos = {
   // descartar o quitar lo ultimo que faltaba). La base decide si se puede: no
   // la cierra si queda algo sin pagar o si no tiene renglones. Devuelve
   // { cerrada, renglones, pendientes } o null si fallo.
-  async cerrarOrdenPagada(ordenId) {
-    const { data, error } = await db.rpc("cerrar_orden_pagada", { p_orden_id: ordenId });
+  // Plan 021: con el token; basta el permiso `cobro` o `nueva_orden`.
+  async cerrarOrdenPagada(token, ordenId) {
+    const { data, error } = await db.rpc("cerrar_orden_pagada_sesion", {
+      p_token: token,
+      p_orden_id: ordenId
+    });
 
     if (error) {
-      avisarError("Error al cerrar la cuenta pagada", error);
+      avisarError(`Error al cerrar la cuenta pagada: ${error.message}`, error);
       return null;
     }
 
@@ -727,7 +611,8 @@ const datos = {
   // ----------------------------------------------------------
   // Las tablas de caja solo se leen desde aqui; abrir, mover y cerrar pasan
   // por RPC, que validan las reglas (una sola caja abierta, montos, motivo).
-  // Los errores de esas RPC traen el motivo en `error.message`.
+  // Desde el plan 021 reciben el token: la base saca de la sesion quien lo
+  // hizo y revisa el permiso. Los errores traen el motivo en `error.message`.
 
   // La caja abierta, `null` si no hay, o `undefined` si la base no respondio.
   async cajaAbierta() {
@@ -777,8 +662,8 @@ const datos = {
     return data;
   },
 
-  async abrirCaja(empleadoId, fondo) {
-    const { data, error } = await db.rpc("abrir_caja", { p_empleado_id: empleadoId, p_fondo: fondo });
+  async abrirCaja(token, fondo) {
+    const { data, error } = await db.rpc("abrir_caja_sesion", { p_token: token, p_fondo: fondo });
 
     if (error) {
       avisarError(`No se abrió la caja: ${error.message}`, error);
@@ -788,9 +673,9 @@ const datos = {
     return data;
   },
 
-  async registrarMovimientoCaja(empleadoId, tipo, monto, motivo) {
-    const { data, error } = await db.rpc("registrar_movimiento_caja", {
-      p_empleado_id: empleadoId,
+  async registrarMovimientoCaja(token, tipo, monto, motivo) {
+    const { data, error } = await db.rpc("registrar_movimiento_caja_sesion", {
+      p_token: token,
       p_tipo: tipo,
       p_monto: monto,
       p_motivo: motivo
@@ -804,10 +689,11 @@ const datos = {
     return data;
   },
 
-  // El esperado y la diferencia los calcula la base; devuelve el corte completo.
-  async cerrarCaja(empleadoId, efectivoContado, notas) {
-    const { data, error } = await db.rpc("cerrar_caja", {
-      p_empleado_id: empleadoId,
+  // El esperado y la diferencia los calcula la base; devuelve el corte completo
+  // y `cerrado_por`, el empleado de la sesion.
+  async cerrarCaja(token, efectivoContado, notas) {
+    const { data, error } = await db.rpc("cerrar_caja_sesion", {
+      p_token: token,
       p_efectivo_contado: efectivoContado,
       p_notas: notas || null
     });

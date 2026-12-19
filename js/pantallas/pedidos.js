@@ -194,7 +194,7 @@ document.getElementById("btnActualizar").addEventListener("click", e => ui.ocupa
 
 async function cambiarEstado(ordenId, estado) {
   const orden = ordenes.find(o => o.id === ordenId);
-  const ok = await datos.cambiarEstadoPreparacion(ordenId, estado);
+  const ok = await datos.cambiarEstadoPreparacion(empleado.token, ordenId, estado);
 
   if (!ok) return;
 

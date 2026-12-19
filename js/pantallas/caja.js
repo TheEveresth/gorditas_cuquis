@@ -210,7 +210,7 @@ async function abrir() {
   $("fondoInicial").removeAttribute("aria-invalid");
   mostrarError("aperturaError", "");
 
-  const abierta = await datos.abrirCaja(empleado.id, fondo);
+  const abierta = await datos.abrirCaja(empleado.token, fondo);
   if (!abierta) return;
 
   ui.toast(`Caja abierta con ${ui.dinero(fondo)} · corte #${abierta.folio}`, "exito");
@@ -270,7 +270,7 @@ async function guardarMovimiento() {
     return;
   }
 
-  const hecho = await datos.registrarMovimientoCaja(empleado.id, tipoMovimiento, monto, motivo);
+  const hecho = await datos.registrarMovimientoCaja(empleado.token, tipoMovimiento, monto, motivo);
   if (!hecho) return;
 
   cerrarMov();
@@ -324,7 +324,7 @@ async function hacerCorte() {
   const notas = $("corteNotas").value.trim();
   const corteAbierto = caja;
 
-  const resultado = await datos.cerrarCaja(empleado.id, contado, notas);
+  const resultado = await datos.cerrarCaja(empleado.token, contado, notas);
   if (!resultado) return;
 
   cerrarCorteModal();
@@ -334,7 +334,7 @@ async function hacerCorte() {
     ...corteAbierto,
     ...resultado,
     estado: "cerrado",
-    cerrado_por: empleado.id,
+    cerrado_por: resultado.cerrado_por || empleado.id,
     cerrado_at: new Date().toISOString(),
     notas: notas || null
   };

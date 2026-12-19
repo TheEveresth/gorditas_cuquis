@@ -116,7 +116,6 @@ async function cargarPaquetes() {
 
   if (paquetes.length === 0) {
     await crearPaquete();
-    await actualizarTotalOrden();
     return;
   }
 
@@ -125,7 +124,6 @@ async function cargarPaquetes() {
   }
 
   pintar();
-  await actualizarTotalOrden();
 }
 
 // Lo que lleva un renglón (la gordita), en orden: tortilla, guisos, extras y
@@ -145,7 +143,7 @@ async function crearPaquete() {
     return Math.max(max, n);
   }, paquetes.length) + 1;
 
-  const data = await datos.crearPaquete(ordenActual.id, `Paquete ${numero}`);
+  const data = await datos.crearPaquete(empleado.token, ordenActual.id, `Paquete ${numero}`);
 
   if (!data) return;
 
@@ -203,17 +201,13 @@ async function agregarProductoAOrden(producto) {
   );
 
   if (itemExistente) {
-    const sumado = await datos.cambiarCantidadItem(itemExistente.item_id, itemExistente.cantidad + 1);
+    const sumado = await datos.cambiarCantidadItem(empleado.token, ordenActual.id, itemExistente.item_id, itemExistente.cantidad + 1);
     if (!sumado) return;
   } else {
-    const agregado = await datos.agregarItem({
-      orden_id: ordenActual.id,
-      paquete_id: paquete.id,
+    // El precio lo pone la base (plan 021).
+    const agregado = await datos.agregarRenglon(empleado.token, ordenActual.id, paquete.id, {
       producto_id: producto.id,
-      nombre_personalizado: null,
-      cantidad: 1,
-      precio_unitario: Number(producto.precio_venta),
-      pagado: false
+      cantidad: 1
     });
 
     if (!agregado) return;
@@ -229,18 +223,17 @@ async function agregarGorditaACuenta(g) {
 
   if (!paquete) return;
 
-  await datos.agregarItemConModificadores({
-    orden_id: ordenActual.id,
-    paquete_id: paquete.id,
+  // Va lo que se eligió; el precio y lo que lleva los arma la base con la
+  // misma regla de gordita.js.
+  const agregado = await datos.agregarRenglon(empleado.token, ordenActual.id, paquete.id, {
     producto_id: g.producto_id,
-    nombre_personalizado: null,
     cantidad: g.cantidad,
-    precio_unitario: g.precio_unitario,
     notas: g.notas,
-    pagado: false
-  }, g.modificadores);
+    seleccion: g.seleccion
+  });
 
-  // Se recarga aunque haya fallado: si falló solo el detalle, el renglón ya está.
+  if (!agregado) return;
+
   await cargarPaquetes();
 }
 
@@ -251,14 +244,10 @@ $("btnProductoRapido").addEventListener("click", () => {
     const paquete = obtenerPaqueteActivo();
     if (!paquete) return false;
 
-    const agregado = await datos.agregarItem({
-      orden_id: ordenActual.id,
-      paquete_id: paquete.id,
-      producto_id: null,
-      nombre_personalizado: nombre,
-      cantidad: 1,
-      precio_unitario: precio,
-      pagado: false
+    const agregado = await datos.agregarRenglon(empleado.token, ordenActual.id, paquete.id, {
+      nombre,
+      precio,
+      cantidad: 1
     }, "Error al agregar producto rápido");
 
     if (!agregado) return false;
@@ -415,7 +404,7 @@ async function sumarProducto(paqueteId, itemId) {
 
   if (!item || item.pagado) return;
 
-  const sumado = await datos.cambiarCantidadItem(item.item_id, item.cantidad + 1, "Error al sumar producto");
+  const sumado = await datos.cambiarCantidadItem(empleado.token, ordenActual.id, item.item_id, item.cantidad + 1, "Error al sumar producto");
 
   if (!sumado) return;
 
@@ -432,7 +421,7 @@ async function restarProducto(paqueteId, itemId) {
     return;
   }
 
-  const restado = await datos.cambiarCantidadItem(item.item_id, item.cantidad - 1, "Error al restar producto");
+  const restado = await datos.cambiarCantidadItem(empleado.token, ordenActual.id, item.item_id, item.cantidad - 1, "Error al restar producto");
 
   if (!restado) return;
 
@@ -451,7 +440,7 @@ async function eliminarProducto(paqueteId, itemId) {
   });
   if (!confirmar) return;
 
-  const eliminado = await datos.eliminarItem(item.item_id);
+  const eliminado = await datos.eliminarItem(empleado.token, ordenActual.id, item.item_id);
 
   if (!eliminado) return;
 
@@ -478,9 +467,9 @@ async function descartarPaquete(paqueteId) {
     if (!ok) return;
   }
 
-  const descartado = await datos.descartarPaquete(paquete.id);
+  const descartado = await datos.descartarPaquete(empleado.token, ordenActual.id, paquete.id);
 
-  // Aunque falle se recarga: puede haberse borrado una parte de los renglones.
+  // Aunque no se descarte se recarga: si tenía algo cobrado, se quitó lo pendiente.
   await cargarPaquetes();
 
   if (!descartado) return;
@@ -500,7 +489,7 @@ function cuentaYaPagada() {
 async function cerrarSiYaPagada() {
   if (!cuentaYaPagada()) return false;
 
-  const resultado = await datos.cerrarOrdenPagada(ordenActual.id);
+  const resultado = await datos.cerrarOrdenPagada(empleado.token, ordenActual.id);
 
   if (!resultado?.cerrada) return false;
 
@@ -560,8 +549,8 @@ function itemsSeleccionados() {
   return paquetes.flatMap(p => p.items.filter(item => item.seleccionado && !item.pagado));
 }
 
-// `totalCuenta` es la cuenta completa y es lo que se guarda en la orden.
-// En pantalla se muestra lo que falta por cobrar (deuda 012): en un cobro
+// `totalCuenta` es la cuenta completa (el total de la orden lo guarda la base
+// en cada cambio, plan 021). En pantalla se muestra lo que falta por cobrar (deuda 012): en un cobro
 // parcial, el total completo se leía como si se debiera todo.
 function calcularTotales() {
   const todos = paquetes.flatMap(p => p.items);
@@ -579,12 +568,6 @@ function calcularTotales() {
   calcularCambio();
 
   return { totalCuenta, totalSeleccionado };
-}
-
-async function actualizarTotalOrden() {
-  const { totalCuenta } = calcularTotales();
-
-  await datos.actualizarTotalesOrden(ordenActual.id, totalCuenta, totalCuenta);
 }
 
 const centavos = n => Math.round(Number(n || 0) * 100) / 100;
@@ -692,10 +675,10 @@ async function guardarVenta() {
   if (tarjeta > 0) pagos.push({ metodo: "tarjeta", monto: tarjeta });
 
   const resultado = await datos.cobrarItemsPagos(
+    empleado.token,
     ordenActual.id,
     seleccionados.map(item => item.item_id),
-    pagos,
-    empleado.id
+    pagos
   );
 
   // Si la caja se cerró mientras tanto (otro equipo hizo el corte), se avisa.
@@ -781,7 +764,7 @@ fondoAbrirCaja.querySelector("form").addEventListener("submit", e => {
       return;
     }
 
-    const abierta = await datos.abrirCaja(empleado.id, centavos(fondo));
+    const abierta = await datos.abrirCaja(empleado.token, centavos(fondo));
     if (!abierta) {
       await revisarCaja();
       return;
