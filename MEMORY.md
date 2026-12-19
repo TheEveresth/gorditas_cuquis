@@ -21,6 +21,9 @@ entradas; el usuario las aprueba. Sin secretos.
   Probado con datos reales: cobro dividido, corte impreso en la térmica y cancelación.
 - Comanda con claves de guiso en letra grande (plan 020), en dos columnas con varios paquetes
   y bebidas aparte con P1/P2 (2026-12-13); probada en la térmica. Claves: Catálogos › Gordita.
+- Plan 021 cerrado (2026-12-18): todo lo que escribe va con token y permiso; precio y totales
+  los calcula la base; `anon` solo lee. Sin deudas abiertas (la 006 está aceptada).
+- Sin despliegue: el sistema corre solo en la computadora del usuario, abierto como `file:///`.
 
 ## Decisiones
 
@@ -31,10 +34,8 @@ Todas, con su porqué completo: `.docs/001_arquitectura/decisiones.md`. Las que 
 
 ## Pendientes
 
-- Confirmar con el dueño: pareja sin comisión + un tercer guiso = combinada ($16), supuesto.
-- Confirmar con la cocina las claves deducidas (FR, HR, NH, NR, PQ, Q, R, REQ, S).
-- Planes 017, 018 y 020 cerrados el 2026-12-12. Siguiente: reportes,
-  proveedores y gastos o nómina (ver candidatos en `.docs/002_specs/README.md`).
-- Deuda 019: tomar órdenes, cobrar y la caja revisan permisos solo en pantalla; cerrarla junto
-  con la 014.
-- `.docs/002_specs/009_DeudasBd/sql/01_rls_revoke_rls_auto_enable.sql`: escrito, sin ejecutar.
+- Decidir con el dueño si se sale a producción solo para vender, antes de reportes,
+  proveedores y nómina (hoy la decisión del 2026-12-12 dice esperar a los cuatro).
+- Antes de ventas reales: base de desarrollo aparte, script de limpieza de datos de prueba,
+  plan sin internet, revisar respaldos de Supabase y dejar listo el equipo de caja.
+- Siguiente módulo: reportes, proveedores y gastos o nómina (`.docs/002_specs/README.md`).

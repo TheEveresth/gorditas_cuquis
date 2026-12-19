@@ -13,6 +13,22 @@ El detalle de un cambio vive en su plan (`.docs/002_specs/`); aquí solo la deci
 
 ---
 
+## 2026-12-18 — La base decide permisos, autor, precio y totales; `anon` solo lee
+Todo lo que escribe va por una RPC con el token de la sesión: la base revisa el permiso, toma el
+empleado de la sesión y calcula el precio de cada renglón y los totales de la orden. `anon` no
+escribe directo en ninguna tabla. La regla de precio de la gordita vive en dos lugares:
+`gordita.js` la muestra al capturar y `precio_renglon` la cobra; un cambio toca los dos (igual la
+secuencia de estados de Pedidos). **Por qué:** la llave `publishable` está en el navegador, y con
+ella cualquiera podía escribir en las tablas de órdenes, ponerse como autor de otro o cambiar un
+precio. Plan 021.
+
+## 2026-12-18 — Tabla con RLS, sin política y sin GRANT = cerrada a propósito
+Las tablas sin pantalla (nómina, inventario, gastos…) y las sensibles (sesiones, usuarios, roles,
+bitácora) se quedan así, y el aviso INFO del linter de Supabase ("RLS sin políticas") se acepta.
+**Por qué:** sin política ni `GRANT` nadie desde el navegador las lee ni las escribe, que es lo
+que se quiere; abrirlas solo para callar el aviso sería peor. Al darles pantalla: política y
+`GRANT` de lectura, o RPC si es sensible. Plan 021 (deuda 004).
+
 ## 2026-12-13 — Comanda en dos columnas y bebidas aparte
 Con dos o más paquetes con gorditas, la comanda va en dos columnas (el 3 debajo del 1) y la letra
 grande baja a 3.8 mm. Lo que no es gordita sale al final, en "BEBIDAS Y OTROS", con su paquete
@@ -37,7 +53,7 @@ solo si el usuario, su empleado y su rol están activos. Siempre debe quedar alg
 Usuarios y Roles; la base no deja quitarlo. **Por qué:** no todo el personal usa el sistema, los
 nombres se repiten (dos Toñitas, dos Marías) y los accesos tienen que poder ajustarse sin tocar
 código. Planes 017 y 018. Límite aceptado: tomar órdenes, cobrar y la caja revisan el permiso
-solo en pantalla (deuda 019).
+solo en pantalla (deuda 019). **Cerrado el 2026-12-18** con el plan 021.
 
 ## 2026-12-12 — Caja obligatoria para cobrar, corte a ciegas, cancelar solo con admin
 **Reemplazada en parte el 2026-12-12:** la cancelación ya no la autoriza "un admin" sino quien

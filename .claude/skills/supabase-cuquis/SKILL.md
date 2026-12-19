@@ -33,8 +33,10 @@ los logs.
 
 Prohibido: `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`, `CREATE`, `ALTER`, `DROP`, `GRANT`,
 `REVOKE`, `create policy`, `create function`, `apply_migration`, y llamar una RPC que escriba
-(`cobrar_items_pagos`; `iniciar_sesion` también, porque crea una sesión, y además toca
-credenciales: no se usa para probar contraseñas de nadie).
+(cualquier `*_sesion`, `crear_orden_sesion`, `editar_orden_sesion`, `cancelar_pedido`;
+`iniciar_sesion` también, porque crea una sesión, y además toca credenciales: no se usa para
+probar contraseñas de nadie). `precio_renglon(producto, seleccion)` sí se puede llamar: solo lee,
+y sirve para comprobar precios sin crear órdenes.
 
 Tampoco se escribe **de forma indirecta**: no se usa la app ni el navegador para dar de alta
 datos de prueba, ni un harness que inserte.
@@ -89,6 +91,11 @@ chat o en un archivo que él decida, nunca sueltos en la raíz.
 
 ### 1. Una política RLS no sirve sin su GRANT
 
+Desde el plan 021 (2026-12-18) `anon` **no escribe directo en ninguna tabla**: solo lee, y toda
+escritura va por una RPC con token (regla 2). Una escritura nueva no se abre con política +
+`grant`: se escribe su RPC. La regla sigue valiendo para lo que `anon` lee y para leer un
+rollback.
+
 Son dos permisos distintos y los dos hacen falta. `create policy ... for delete to anon` no
 alcanza si el rol `anon` no tiene `grant delete` en la tabla: PostgREST responde
 `42501 permission denied for table X`. Pasó con `orden_items` el 2026-11-14.
@@ -128,18 +135,23 @@ grant execute on function public.nombres_empleados() to anon;
 
 Lo que escribe o lee algo delicado además recibe el **token** de la sesión y lo revisa con
 `sesion_con_permiso(p_token, '<permiso>')`, que falla si la sesión venció o el usuario no tiene
-ese permiso (plan 018). Las funciones internas de ese tipo llevan
-`revoke all … from anon, authenticated`.
+ese permiso (plan 018); si basta uno de varios permisos, `sesion_con_alguno(p_token,
+array['cobro', 'nueva_orden'])` (plan 021). El empleado que se guarda sale del token, nunca de
+un parámetro. Las funciones internas llevan `revoke all … from public, anon, authenticated`.
 
-Toda función nueva: `security definer` + `set search_path` fijo + `revoke all from public` +
-`grant execute to anon`. Sin el `search_path` la función es un hueco de seguridad.
+Toda función nueva: `security definer` + `set search_path` fijo + `revoke all from public` y,
+solo si la llama el navegador, `grant execute to anon`. Sin el `search_path` la función es un
+hueco de seguridad. Para cambiar una función que ya usa el navegador por una con token, se crea
+con **otro nombre** (`*_sesion`) que llama a la vieja, y la vieja se cierra a `anon` cuando ya
+nadie la usa (plan 021).
 
 ### 3. Lo que debe pasar completo o no pasar va en una sola RPC
 
-El cobro es el ejemplo: `cobrar_items(p_orden_id, p_item_ids, p_metodo, p_empleado_id)` registra
-el pago, marca los renglones y cierra la cuenta en **una** transacción, y **calcula el monto
-ella misma** a partir de los renglones. El navegador no manda importes: mandaba lo recibido en
-efectivo y se guardaba eso como cobrado.
+El cobro es el ejemplo: `cobrar_items_pagos` registra el pago, marca los renglones y cierra la
+cuenta en **una** transacción, y **calcula el monto ella misma** a partir de los renglones. La
+captura igual (plan 021): `crear_orden_sesion` y `editar_orden_sesion` guardan todo o nada y
+calculan precio y totales. El navegador manda **qué** se pidió, no cuánto cuesta (salvo el
+producto rápido, que el cajero escribe).
 
 Si la operación tiene dos pasos y el segundo puede fallar, va en una función, no en dos
 llamadas desde el JavaScript.
@@ -150,10 +162,21 @@ llamadas desde el JavaScript.
   (`perform 1 from ... where ... for update`) y luego, en otra sentencia, se agrega.
 - `pgcrypto` está instalada en el esquema **`extensions`**: es `extensions.crypt()` y
   `extensions.gen_salt('bf', 10)`, no `crypt()` pelón.
-- 16 tablas tienen RLS prendido y **cero** políticas (nómina, inventario, gastos, clientes,
-  proveedores…). No están "rotas": son módulos sin estrenar. Al darles pantalla, política + grant.
-- `rls_auto_enable()` es `security definer` y `anon` puede ejecutarla. Lo marca el linter de
-  Supabase y sigue pendiente.
+- 22 tablas tienen RLS prendido, **cero** políticas y ningún privilegio para `anon`: las de
+  módulos sin estrenar (nómina, inventario, gastos, clientes, proveedores…) y las cerradas a
+  propósito (sesiones, usuarios, roles, bitácora). No están "rotas". Al darles pantalla,
+  política + grant, o RPC si es sensible.
+- Desde el 2026-12-18 (plan 021) las tablas nuevas de `postgres` en `public` nacen **sin**
+  privilegios para `anon` ni `authenticated`: todo lo que el navegador necesite se da con un
+  `grant` explícito en el script.
+- La regla de precio de la gordita vive **dos veces**: `gorditas.armarPrecio` (lo que se ve al
+  capturar) y `precio_renglon` (lo que se guarda). Un cambio de regla toca las dos y se comprueba
+  con los casos de `reglas-negocio.md` llamando `precio_renglon`. Igual
+  `modeloOrden.siguienteEstado` y `cambiar_estado_preparacion_sesion`.
+- `ordenes` no guarda cuándo cambió ni quién la editó: una prueba de edición no se puede
+  comprobar en la base, solo el estado final.
+- `rls_auto_enable()` es la función del disparador `ensure_rls`: **no se borra**. Desde el
+  2026-12-13 solo la ejecutan `postgres` y `service_role` (plan 009).
 - Los pagos anteriores al 2026-11-14 traen el monto inflado (ver `decisiones.md`). Cualquier reporte
   de `pagos_venta` filtra por fecha.
 
