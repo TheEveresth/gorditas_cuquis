@@ -13,6 +13,7 @@ empezar, así que no crece a resumen. El procedimiento está en la skill `plan-c
 | [018](018_UsuariosRolesPermisos/) | Usuarios, roles y permisos | **cerrado** 2026-12-12 | separa el personal de quién entra al sistema; roles editables con permisos de pantalla y de acción |
 | [020](020_ClavesComanda/) | Claves de guiso en la comanda | **cerrado** 2026-12-12 | la comanda de cocina saca `cantidad + clave` en letra grande, agrupada por tortilla; probada en la térmica |
 | [021](021_PermisosBase/) | Permisos de la base | **cerrado** 2026-12-18 | deudas 014, 004 y 019 cerradas: todo lo que escribe va con token y permiso; precio y totales en la base; `anon` solo lee |
+| [022](022_Embarques/) | Embarques: proveedores, cuentas por pagar y existencias | abierto | deudas, abonos y fechas de pago con avisos; existencias por pieza que no detienen la venta; pedido sugerido; corte semanal. Espera respuestas del dueño |
 
 Estados: `abierto` (escrito, sin empezar), `en curso`, `cerrado`.
 
