@@ -15,7 +15,7 @@ se pueda cobrar por separado.
 ### Cobro parcial
 Se cobran **renglones, no cuentas**. Cada renglón tiene su bandera `pagado`; la cuenta se cierra
 sola cuando ya no queda ninguno pendiente. Por eso el cobro es una transacción en la base
-(`cobrar_items`) y no dos llamadas desde el navegador.
+(`cobrar_items_pagos_sesion`) y no dos llamadas desde el navegador.
 
 ### Lo que se cobra
 El monto de un cobro es la suma de `cantidad * precio_unitario` de los renglones seleccionados
@@ -43,7 +43,10 @@ La gordita es **un** producto (`Gordita`, $14) con tres grupos de modificadores:
 (exactamente una), `guiso` (de uno a tres) y `extra` (opcionales). El precio lo arma
 **`js/core/gordita.js`**, en un solo lugar, con lo que dice el catálogo; el cajero no marca
 comisiones. Se guarda ya sumado en `orden_items.precio_unitario`, y lo que llevó, con lo que se
-cobró por cada cosa, en `orden_item_modificadores`.
+cobró por cada cosa, en `orden_item_modificadores`. Desde el **2026-12-18** (plan
+[021](../002_specs/021_PermisosBase/)) lo que se guarda lo calcula **la base** con la misma regla
+(`precio_renglon`); `gordita.js` solo la muestra al capturar. Si cambia una regla, se cambian las
+dos.
 
 | Regla | Detalle | Dónde vive |
 |---|---|---|
@@ -51,7 +54,7 @@ cobró por cada cosa, en `orden_item_modificadores`.
 | Tortilla de harina | **+$1**, y **solo** en la gordita | `modificadores.precio_delta` |
 | Comisión del queso y del requesón | **+$2**, únicamente cuando la gordita es de **puro** queso o de **puro** requesón | `precio_delta` del guiso; aplica solo si es el único |
 | Gordita combinada | dos o tres guisos: **+$2 una sola vez**, en lugar de las comisiones. Una combinada de chicharrón y queso paga el recargo, **no** la comisión del queso | `modificador_grupos.precio_combinada` |
-| Parejas sin comisión | seis parejas de la hoja `EXCEPCIONES`, pedidas **juntas y solas**, cuestan el precio base, sin recargo: Rajas + Frijoles Rojos = **$14**. Con un tercer guiso ya es combinada (supuesto **sin confirmar** con el dueño) | `modificador_excepciones` |
+| Parejas sin comisión | seis parejas de la hoja `EXCEPCIONES`, pedidas **juntas y solas**, cuestan el precio base, sin recargo: Rajas + Frijoles Rojos = **$14**. Con un tercer guiso ya es combinada, **+$2** (confirmado con el dueño el 2026-12-13) | `modificador_excepciones` |
 | Guiso con el queso en el nombre | "Papa con Queso", "Frijoles con Queso" son **un** guiso y no cobran comisión | `precio_delta` 0 |
 | Pedir el guiso solo | "rajas solas" se cobra igual; quitar el queso **no** baja el precio. Va como nota para cocina | nota del renglón |
 | Pico de gallo | extra, **+$2**, se suma siempre | grupo `extra` |

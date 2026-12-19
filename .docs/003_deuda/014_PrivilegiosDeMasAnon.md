@@ -1,6 +1,6 @@
 # 014 — `anon` tiene `TRUNCATE`, `TRIGGER` y `REFERENCES` en todas las tablas
 
-**Riesgo:** bajo · **Estado:** abierta · Detectada el 2026-12-11 (comprobando los scripts del
+**Riesgo:** bajo · **Estado:** cerrada el 2026-12-18 · Detectada el 2026-12-11 (comprobando los scripts del
 plan 013)
 
 **Avance 2026-12-12 (plan 016, script 06):** `anon` ya no tiene `INSERT` en `pagos_venta`; un
@@ -14,6 +14,13 @@ Además de los permisos que dan los scripts, `anon` tiene en las tablas de `publ
 privilegio `TRUNCATE` y otros que el POS no usa: `TRIGGER`, `REFERENCES` y, por ser Postgres 17,
 `MAINTAIN`. Visto en las cuatro tablas nuevas del plan 013 y en `productos`, `categorias`,
 `orden_items`, `pagos_venta` y `empleados`, incluida `empleados`, que no tiene `SELECT`.
+
+## Cerrada (2026-12-18)
+
+Script `01` del plan [021](../002_specs/021_PermisosBase/), corrido por el usuario. Ninguna tabla
+ni secuencia de `public` da ya `TRUNCATE`, `TRIGGER`, `REFERENCES`, `MAINTAIN` (ni `UPDATE` en
+secuencias) a `anon` o `authenticated`, y las tablas nuevas de `postgres` ya no nacen con ellos.
+La escritura directa que sí usa el POS sigue; quitarla es la deuda 019.
 
 ## De dónde salen
 
@@ -32,8 +39,8 @@ rol `postgres` le da a `anon` y a `authenticated` `Dxtm` (`TRUNCATE`, `REFERENCE
 
 ## Cómo se cierra
 
-Un script en el plan [009](../002_specs/009_DeudasBd/), **lo ejecuta el usuario**, con dos
-partes:
+Paso 1 del plan [021](../002_specs/021_PermisosBase/) (antes se pensó en el 009),
+`sql/01_rls_quitar_privilegios_de_mas.sql`, **lo ejecuta el usuario**, con dos partes:
 
 1. `revoke truncate, trigger, references, maintain on all tables in schema public from anon,
    authenticated;`

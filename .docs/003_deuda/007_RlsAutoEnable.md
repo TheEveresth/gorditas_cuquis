@@ -1,6 +1,6 @@
 # 007 — `rls_auto_enable()` lo puede ejecutar `anon`
 
-**Riesgo:** ~~medio~~ **bajo** (revisado el 2026-11-21) · **Estado:** en curso ·
+**Riesgo:** ~~medio~~ **bajo** (revisado el 2026-11-21) · **Estado:** cerrada el 2026-12-13 ·
 Detectada el 2026-11-14 (linter de Supabase)
 
 En `public` hay una función `rls_auto_enable()` declarada `security definer` cuyo permiso de
@@ -16,6 +16,11 @@ ejecución alcanza a `anon` y `authenticated`.
   eso baja de **medio** a **bajo**: el `revoke` es higiene y callar al linter, no cerrar una
   puerta que esté abierta hoy.
 - Nada del POS la llama. Quitarle el permiso no toca el código.
+
+## Cerrada (2026-12-13)
+
+El usuario corrió el script `01` del plan 009. Comprobado en solo lectura: el `proacl` de la
+función solo menciona a `postgres` y `service_role`, y `ensure_rls` sigue activo (`O`).
 
 ## Cómo se cierra
 

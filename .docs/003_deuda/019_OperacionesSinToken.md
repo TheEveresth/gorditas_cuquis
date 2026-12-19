@@ -1,6 +1,6 @@
 # 019 — Tomar órdenes, cobrar y la caja no revisan permisos en la base
 
-**Riesgo:** medio · **Estado:** abierta · Detectada el 2026-12-12 (cierre del plan
+**Riesgo:** medio · **Estado:** cerrada el 2026-12-18 · Detectada el 2026-12-12 (cierre del plan
 [018](../002_specs/018_UsuariosRolesPermisos/), límite aceptado en su spec)
 
 Desde el plan 018 cada usuario tiene permisos (pantallas y acciones) y las RPC de catálogos,
@@ -31,3 +31,22 @@ revisen el permiso (`sesion_con_permiso`), cambiar `datos.js` para mandarlo, y a
 a `anon` el `insert`/`update`/`delete` directo en `ordenes`, `orden_items`, `orden_paquetes` y
 `orden_item_modificadores` (la captura pasaría a una RPC). Toca la deuda
 [014](014_PrivilegiosDeMasAnon.md): conviene hacerlas juntas.
+
+**Plan:** [021](../002_specs/021_PermisosBase/) (2026-12-13).
+
+## Cerrada (2026-12-18)
+
+Con el plan [021](../002_specs/021_PermisosBase/), pasos 3 a 7, ejecutados por el usuario y
+comprobados en solo lectura:
+
+| Operación | Ahora |
+|---|---|
+| Crear y editar órdenes, renglones, paquetes, modificadores | `crear_orden_sesion` (`nueva_orden`) y `editar_orden_sesion` (`nueva_orden` o `cobro`), una transacción cada una; la base pone el empleado, los precios y los totales |
+| Cobrar | `cobrar_items_pagos_sesion` (`cobro`); el cajero es el de la sesión |
+| Abrir caja, entrada o retiro, corte | `abrir_caja_sesion`, `registrar_movimiento_caja_sesion`, `cerrar_caja_sesion` (`caja_corte`, `caja_movimientos`) |
+| Avanzar la preparación | `cambiar_estado_preparacion_sesion` (`pedidos`), solo al estado que sigue |
+| Cerrar una cuenta pagada | `cerrar_orden_pagada_sesion` (`cobro` o `nueva_orden`) |
+
+`anon` solo lee `ordenes`, `orden_paquetes`, `orden_items` y `orden_item_modificadores` (script
+06): sin políticas ni `GRANT` de escritura, sin la secuencia del folio, y las funciones viejas con
+`p_empleado_id` ya no tienen `EXECUTE` para `anon`.

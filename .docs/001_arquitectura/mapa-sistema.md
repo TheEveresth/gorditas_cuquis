@@ -93,8 +93,8 @@ en `decisiones.md`.
 
 Sin pantalla todavía: gastos, nómina e inventario. Las tablas de esos módulos ya existen,
 vacías y sin políticas. (Catálogos y empleados ya tienen pantalla: plan 017; usuarios, roles y
-permisos: plan 018.) Tomar órdenes, cobrar y la caja todavía no reciben el token: su permiso lo
-revisa solo el navegador (deuda 019).
+permisos: plan 018.) Desde el plan 021 (2026-12-18) todo lo que escribe recibe el token y la
+base revisa el permiso: `anon` ya no escribe directo en ninguna tabla.
 Ver `.docs/003_deuda/README.md`.
 
 ## De dónde viene

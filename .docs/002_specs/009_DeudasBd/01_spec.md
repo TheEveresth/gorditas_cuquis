@@ -1,6 +1,6 @@
 # 009 — Deudas de la base
 
-**Estado:** abierto (script escrito, sin ejecutar) · Abierto el 2026-11-21
+**Estado:** cerrado el 2026-12-13 · Abierto el 2026-11-21
 
 ## Qué se busca
 

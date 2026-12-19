@@ -14,6 +14,11 @@ El usuario respondió en el chat:
 - La combinada se imprime con `+` (`R+Q`).
 - El nombre del cliente va en letra grande, igual que las gorditas (cambio al paso 6).
 
+## 2026-12-13 — Claves confirmadas por el dueño
+
+Las claves sembradas (incluidas las deducidas: FR, HR, NH, NR, PQ, Q, R, REQ, S) están bien. Le
+pareció bien poder cambiarlas desde Catálogos › Gordita si hiciera falta.
+
 ## Estado BD
 
 | Script | Estado |
